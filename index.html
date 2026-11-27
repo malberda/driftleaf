@@ -22,14 +22,30 @@
 <body>
   <header class="topbar">
     <h1 class="brand">bloom<span>scroll</span></h1>
+    <div class="topbar-right">
+      <span id="progress" class="progress"></span>
+      <button id="btn-undo" class="icon-btn" aria-label="Undo last" title="Undo" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+    </div>
   </header>
 
-  <main>
-    <!-- Feed -->
+  <main id="scroller">
+    <!-- Deck: one poem at a time -->
     <section id="view-feed" class="view active" aria-label="Feed">
-      <div id="feed"></div>
-      <div id="feed-sentinel" class="sentinel" aria-hidden="true"></div>
-      <p id="feed-end" class="empty" hidden>You've read everything. Remarkable.</p>
+      <div id="stage" class="stage"></div>
+      <div class="deck-actions">
+        <button id="btn-dislike" class="deck-btn round dislike" aria-label="Dislike">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <button id="btn-next" class="deck-btn pill next" aria-label="Next">
+          <span>Next</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </button>
+        <button id="btn-like" class="deck-btn round like" aria-label="Like">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>
+        </button>
+      </div>
     </section>
 
     <!-- Search -->
@@ -42,13 +58,18 @@
       <div id="search-results"></div>
     </section>
 
-    <!-- Liked -->
-    <section id="view-liked" class="view" aria-label="Liked">
-      <p id="liked-meta" class="meta"></p>
-      <div id="liked-list"></div>
+    <!-- Library: liked / disliked / history -->
+    <section id="view-library" class="view" aria-label="Library">
+      <div class="segmented" role="tablist">
+        <button class="seg active" data-seg="liked" role="tab">Liked</button>
+        <button class="seg" data-seg="disliked" role="tab">Disliked</button>
+        <button class="seg" data-seg="history" role="tab">History</button>
+      </div>
+      <p id="library-meta" class="meta"></p>
+      <div id="library-list"></div>
     </section>
 
-    <!-- Single poem reader (from search / liked) -->
+    <!-- Single poem reader (from search / library) -->
     <section id="view-reader" class="view" aria-label="Poem">
       <button id="reader-back" class="back">← Back</button>
       <div id="reader"></div>
@@ -64,13 +85,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
       <span>Search</span>
     </button>
-    <button class="tab" data-view="liked">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>
-      <span>Liked</span>
+    <button class="tab" data-view="library">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4Z"/></svg>
+      <span>Library</span>
     </button>
   </nav>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

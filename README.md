@@ -3,10 +3,13 @@
 An offline-first feed of public-domain poetry. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
 
 ## Features (v1)
-- Endless feed of ~2,000 public-domain poems (from PoetryDB)
-- Like / "Less" (dislike, with undo). Poets you like show up more often.
+- One poem at a time from ~2,000 public-domain poems (from PoetryDB)
+- ✕ Dislike (card flies left) · Next (slides up) · ♥ Like (flies right), plus an undo button in the top bar
+- Poems you've reacted to or skipped never come back; the top bar shows how many are left
+- Poets you like show up more often
 - Search by title, poet, or any line; tap a poet's name to see all their poems
-- Liked list
+- Library: Liked, Disliked and History (everything you've read); you can change a like/dislike from there
+- Keyboard on desktop: ← dislike, → like, ↓/space next, u undo
 - Works fully offline after the first launch
 
 ## Run locally

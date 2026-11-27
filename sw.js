@@ -1,6 +1,6 @@
 /* Cache-first service worker: everything the app needs is stored on install,
    so it works in airplane mode. Bump VERSION whenever you change any file. */
-const VERSION = "bloomscroll-v1";
+const VERSION = "bloomscroll-v2";
 const FILES = [
   "./",
   "index.html",
