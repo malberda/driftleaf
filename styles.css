@@ -1,0 +1,156 @@
+:root {
+  --bg: #f6f1e7;
+  --card: #fffdf8;
+  --ink: #2a2620;
+  --muted: #8a8172;
+  --line: #e6ddcc;
+  --accent: #b5543c;
+  --accent-soft: #f3dfd6;
+  --tab-h: 58px;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16140f;
+    --card: #201d17;
+    --ink: #ece4d4;
+    --muted: #9a907f;
+    --line: #322d24;
+    --accent: #e08a6e;
+    --accent-soft: #3a261f;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  padding: calc(env(safe-area-inset-top) + 10px) 20px 10px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  margin: 0; font-family: var(--serif); font-weight: 600;
+  font-size: 22px; letter-spacing: -0.01em;
+}
+.brand span { color: var(--accent); font-style: italic; }
+
+/* ---------- views ---------- */
+main {
+  max-width: 640px; margin: 0 auto;
+  padding: 16px 16px calc(var(--tab-h) + env(safe-area-inset-bottom) + 24px);
+}
+.view { display: none; }
+.view.active { display: block; }
+
+/* ---------- poem card ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px 22px 14px;
+  margin-bottom: 18px;
+  transition: opacity .25s, transform .25s;
+}
+.card.leaving { opacity: 0; transform: scale(.97); }
+.card .kind {
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 10px;
+}
+.card h2 {
+  font-family: var(--serif); font-weight: 600;
+  font-size: 23px; line-height: 1.25; margin: 0 0 4px;
+}
+.card .author {
+  margin: 0 0 20px; color: var(--accent);
+  font-family: var(--serif); font-style: italic; font-size: 16px;
+}
+.author-link { color: inherit; text-decoration: none; }
+.poem {
+  font-family: var(--serif); font-size: 17.5px; line-height: 1.6;
+  margin: 0; white-space: pre-wrap; overflow-wrap: break-word;
+}
+.poem .stanza { margin: 0 0 1em; }
+.poem .ln { display: block; padding-left: 1.2em; text-indent: -1.2em; }
+
+.actions {
+  display: flex; gap: 8px; justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  margin-top: 18px; padding-top: 10px;
+}
+.act {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 14px; border-radius: 999px;
+  color: var(--muted); font-size: 14px;
+}
+.act svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.act:active { transform: scale(.94); }
+.act.like.on { color: var(--accent); background: var(--accent-soft); }
+.act.like.on svg { fill: currentColor; }
+
+/* ---------- compact list rows (search / liked) ---------- */
+.row {
+  display: block; width: 100%; text-align: left;
+  padding: 14px 4px; border-bottom: 1px solid var(--line);
+}
+.row .rt { font-family: var(--serif); font-size: 17px; font-weight: 600; }
+.row .ra { font-family: var(--serif); font-style: italic; color: var(--accent); font-size: 14px; margin-top: 2px; }
+.row .rs { color: var(--muted); font-size: 13px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.searchbar { position: sticky; top: calc(env(safe-area-inset-top) + 58px); z-index: 5; padding-bottom: 8px; background: var(--bg); }
+#search-input {
+  width: 100%; font-size: 17px; /* >=16px stops iOS zoom */
+  padding: 12px 16px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  outline: none;
+}
+#search-input:focus { border-color: var(--accent); }
+.meta { color: var(--muted); font-size: 13px; margin: 6px 4px 4px; }
+.empty { text-align: center; color: var(--muted); font-family: var(--serif); font-style: italic; padding: 40px 0; }
+.back { color: var(--accent); padding: 4px 4px 14px; font-size: 15px; }
+.sentinel { height: 1px; }
+
+/* ---------- tab bar ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; justify-content: space-around;
+  height: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11px; color: var(--muted);
+}
+.tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tab.active { color: var(--accent); }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);
+  transform: translateX(-50%) translateY(10px);
+  background: var(--ink); color: var(--bg);
+  padding: 10px 16px; border-radius: 999px; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  display: flex; gap: 12px; align-items: center; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.toast button { color: var(--accent); font-weight: 600; }

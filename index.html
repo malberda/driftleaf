@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bloomscroll</title>
+  <meta name="description" content="Offline, public-domain reading feed.">
+  <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
+
+  <!-- iOS home-screen app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bloomscroll">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">bloom<span>scroll</span></h1>
+  </header>
+
+  <main>
+    <!-- Feed -->
+    <section id="view-feed" class="view active" aria-label="Feed">
+      <div id="feed"></div>
+      <div id="feed-sentinel" class="sentinel" aria-hidden="true"></div>
+      <p id="feed-end" class="empty" hidden>You've read everything. Remarkable.</p>
+    </section>
+
+    <!-- Search -->
+    <section id="view-search" class="view" aria-label="Search">
+      <div class="searchbar">
+        <input id="search-input" type="search" placeholder="Search titles, poets, lines…"
+               autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      </div>
+      <p id="search-meta" class="meta"></p>
+      <div id="search-results"></div>
+    </section>
+
+    <!-- Liked -->
+    <section id="view-liked" class="view" aria-label="Liked">
+      <p id="liked-meta" class="meta"></p>
+      <div id="liked-list"></div>
+    </section>
+
+    <!-- Single poem reader (from search / liked) -->
+    <section id="view-reader" class="view" aria-label="Poem">
+      <button id="reader-back" class="back">← Back</button>
+      <div id="reader"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button class="tab active" data-view="feed">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2 3 2 6 0 9-2-3-2-6 0-9Zm0 9c3-2 6-2 9 0-3 2-6 2-9 0Zm0 0c-3-2-6-2-9 0 3 2 6 2 9 0Zm0 0c2 3 2 6 0 9-2-3-2-6 0-9Z"/></svg>
+      <span>Feed</span>
+    </button>
+    <button class="tab" data-view="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <span>Search</span>
+    </button>
+    <button class="tab" data-view="liked">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>
+      <span>Liked</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
