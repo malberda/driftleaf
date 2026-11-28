@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-UA = {"User-Agent": "bloomscroll-builder/1.0 (personal offline reader)"}
+UA = {"User-Agent": "driftleaf-builder/1.0 (personal offline reader)"}
 
 # genre id -> (list of Wikidata classes, how many to keep, extra SPARQL filter, extra titles)
 POLITICS_EXTRA = [

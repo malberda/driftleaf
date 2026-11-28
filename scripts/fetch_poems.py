@@ -26,7 +26,7 @@ GENRES = {
 
 
 def get(path):
-    req = urllib.request.Request(API + path, headers={"User-Agent": "bloomscroll-builder/1.0"})
+    req = urllib.request.Request(API + path, headers={"User-Agent": "driftleaf-builder/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 

@@ -1,11 +1,11 @@
-/* Bloomscroll — offline public-domain reading deck. */
+/* Driftleaf — offline public-domain reading deck. */
 (() => {
   "use strict";
 
   const $ = (s) => document.querySelector(s);
   const scroller = $("#scroller");
   const stage = $("#stage");
-  const DATA_CACHE = "bloomscroll-data";
+  const DATA_CACHE = "driftleaf-data";
 
   // =====================================================================
   // Persisted state
@@ -17,10 +17,11 @@
   //   pos              : { id: { i: paragraph index, pct, at } } reading positions
   //   offline          : { genre: version } genres fully saved for offline
   // =====================================================================
-  const KEY = "bloomscroll.v1";
+  const KEY = "driftleaf.v1";
+  const OLD_KEY = "bloomscroll.v1"; // pre-rename installs
   const state = migrate(load());
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY)); } catch { return null; }
   }
   function save() {
     state.seen = [...seen];
@@ -51,6 +52,7 @@
     s.pos = s.pos || {};
     s.offline = s.offline || {};
     s.font = s.font || 18;
+    if (s.paged == null) s.paged = true; // stories open as turnable pages
     return s;
   }
   const seen = new Set(state.seen);
@@ -145,7 +147,7 @@
           while (queue.length) {
             const it = queue.shift();
             const url = textURL(it);
-            if (!(await c.match(url))) {
+            if (!(await caches.match(url))) {
               try { const r = await fetch(url); if (r.ok) await c.put(url, r); } catch {}
             }
             done++;
@@ -630,8 +632,149 @@
   let readingId = null;
 
   function applyFont() { $("#reader").style.setProperty("--read-size", state.font + "px"); }
-  $("#font-down").onclick = () => { state.font = Math.max(14, state.font - 1); applyFont(); save(); };
-  $("#font-up").onclick = () => { state.font = Math.min(26, state.font + 1); applyFont(); save(); };
+  function setFont(n) {
+    const keep = readingId && state.pos[readingId]?.i;
+    state.font = n;
+    applyFont();
+    save();
+    if (readingId && state.paged) layoutPages(keep || 0);
+  }
+  $("#font-down").onclick = () => setFont(Math.max(14, state.font - 1));
+  $("#font-up").onclick = () => setFont(Math.min(26, state.font + 1));
+
+  // ---------------------------------------------------------------------
+  // Paged mode: the book is laid out in CSS columns exactly one screen wide,
+  // and turning a page moves the (overflow-hidden) book sideways by one
+  // column. Positions are stored by paragraph, not page number, so a font
+  // change, rotation or a different phone just re-finds the paragraph.
+  // ---------------------------------------------------------------------
+  const GAP = 40;
+  const pager = { book: null, paras: [], page: 0, pages: 1, step: 1 };
+
+  function layoutPages(keepI) {
+    const r = $("#reader");
+    const book = $("#reader .book");
+    r.classList.toggle("paged", !!(book && state.paged));
+    $("#page-mode").hidden = !book;
+    $("#page-mode").textContent = state.paged ? "Scroll" : "Pages";
+    $("#page-no").textContent = "";
+    if (!book) return;
+    pager.book = book;
+    pager.paras = [...book.querySelectorAll("[data-i]")];
+    if (!state.paged) {
+      book.style.height = book.style.columnWidth = book.style.columnGap = "";
+      book.scrollLeft = 0;
+      return;
+    }
+    scroller.scrollTop = 0;
+    const top = book.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const w = book.clientWidth;
+    book.style.height = Math.floor(scroller.clientHeight - top - 20) + "px";
+    book.style.columnWidth = w + "px";
+    book.style.columnGap = GAP + "px";
+    pager.step = w + GAP;
+    pager.pages = Math.max(1, Math.round((book.scrollWidth + GAP) / pager.step));
+    goPage(pageOfPara(keepI), false); // re-laying out must not move the saved spot
+  }
+
+  function pageOfPara(i) {
+    const el = pager.book.querySelector(`[data-i="${i}"]`);
+    if (!i || !el) return 0;
+    const rect = el.getClientRects()[0];
+    if (!rect) return 0;
+    const left = rect.left - pager.book.getBoundingClientRect().left + pager.book.scrollLeft;
+    return Math.floor((left + 2) / pager.step);
+  }
+
+  // First paragraph that is (at least partly) on the current page. Paragraphs
+  // are in reading order, so binary-search for the first one ending past the
+  // left edge of the visible column.
+  function firstParaOnPage() {
+    const els = pager.paras;
+    const edge = pager.book.getBoundingClientRect().left + 1;
+    let lo = 0, hi = els.length - 1, ans = -1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      const rs = els[m].getClientRects();
+      const last = rs[rs.length - 1];
+      if (last && last.right > edge) { ans = m; hi = m - 1; } else lo = m + 1;
+    }
+    return ans < 0 ? 0 : +els[ans].dataset.i;
+  }
+
+  function goPage(n, record = true) {
+    const { book } = pager;
+    pager.page = Math.max(0, Math.min(pager.pages - 1, n));
+    book.scrollLeft = pager.page * pager.step;
+    $("#page-no").textContent = `${pager.page + 1} / ${pager.pages}`;
+    const pct = pager.pages > 1 ? Math.round((100 * pager.page) / (pager.pages - 1)) : 100;
+    $("#read-progress div").style.width = pct + "%";
+    if (!readingId || !record) return;
+    const i = pager.page === 0 ? 0 : firstParaOnPage();
+    state.pos[readingId] = { i, pct, at: Date.now() };
+    save();
+  }
+
+  function turn(d) {
+    if (!(current === "reader" && readingId && state.paged)) return;
+    if (pager.page + d < 0 || pager.page + d >= pager.pages) return;
+    goPage(pager.page + d);
+    pager.book.classList.remove("turn-fwd", "turn-back");
+    void pager.book.offsetWidth;
+    pager.book.classList.add(d > 0 ? "turn-fwd" : "turn-back");
+  }
+
+  // Tap the left third to go back, anywhere else to go forward; or swipe.
+  let swiped = false, touch = null;
+  $("#reader").addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    touch = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  $("#reader").addEventListener("touchend", (e) => {
+    if (!touch || !state.paged || !readingId) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true;
+      setTimeout(() => (swiped = false), 400);
+      turn(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+  $("#reader").addEventListener("click", (e) => {
+    if (!state.paged || !readingId || swiped) return;
+    if (e.target.closest("button, a")) return;
+    if (String(getSelection() || "").length) return; // long-press text selection
+    const box = scroller.getBoundingClientRect();
+    turn(e.clientX - box.left < box.width / 3 ? -1 : 1);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (current !== "reader" || !readingId || !state.paged) return;
+    if (["ArrowRight", " ", "PageDown"].includes(e.key)) turn(1);
+    else if (["ArrowLeft", "PageUp"].includes(e.key)) turn(-1);
+    else return;
+    e.preventDefault();
+  });
+
+  $("#page-mode").onclick = () => {
+    const keep = state.pos[readingId]?.i || 0;
+    state.paged = !state.paged;
+    save();
+    layoutPages(keep);
+    if (!state.paged) {
+      const target = pager.book?.querySelector(`[data-i="${keep}"]`);
+      scroller.scrollTop = keep && target ? target.offsetTop - 12 : 0;
+      trackReading();
+    }
+  };
+
+  let resizeTimer;
+  addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (current === "reader" && readingId && state.paged) layoutPages(state.pos[readingId]?.i || 0);
+    }, 200);
+  });
 
   async function openReader(it) {
     if (current !== "reader") returnTo = current;
@@ -644,6 +787,7 @@
 
     if (it.type !== "story") {
       r.appendChild(cardEl(it, "reader"));
+      layoutPages(0); // clears paged mode / page number
       return;
     }
 
@@ -673,19 +817,21 @@
 
     state.where[it.id] = it.g;
     const p = state.pos[it.id];
+    readingId = it.id;
+    $("#read-progress").hidden = false;
+    layoutPages(p?.i || 0);
+    if (state.paged) return;
     if (p && p.i > 0) {
       const target = el.querySelector(`[data-i="${p.i}"]`);
       if (target) scroller.scrollTop = target.offsetTop - 12;
     }
-    readingId = it.id;
-    $("#read-progress").hidden = false;
     trackReading();
   }
 
   // Remember the first visible paragraph so the story reopens where you left off.
   let trackTimer;
   function trackReading() {
-    if (current !== "reader" || !readingId) return;
+    if (current !== "reader" || !readingId || state.paged) return;
     const el = $("#reader .book");
     if (!el) return;
     const max = scroller.scrollHeight - scroller.clientHeight;
@@ -704,7 +850,7 @@
     }
   }
   scroller.addEventListener("scroll", () => {
-    if (current !== "reader" || !readingId) return;
+    if (current !== "reader" || !readingId || state.paged) return;
     clearTimeout(trackTimer);
     trackTimer = setTimeout(trackReading, 250);
   }, { passive: true });

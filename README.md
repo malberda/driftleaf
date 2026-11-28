@@ -1,4 +1,4 @@
-# Bloomscroll
+# Driftleaf
 
 An offline-first reading deck: poems, stories and bite-size history, one at a time. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
 
@@ -9,7 +9,7 @@ An offline-first reading deck: poems, stories and bite-size history, one at a ti
   - Knowledge: battles, wars, historical figures, political concepts, places (Wikipedia)
 - **Deck**: ✕ Dislike (flies left) · Next (slides up) · ♥ Like (flies right), with undo in the top bar.
   Anything you've acted on never comes back; the top bar shows how many are left.
-- Long pieces show a preview with **Keep reading**. Stories open in a book-style reader that remembers your place, with adjustable text size.
+- Long pieces show a preview with **Keep reading**. Stories open in a paginated book reader: tap the right side or swipe to turn the page, tap the left third to go back, or switch to continuous scrolling. It remembers your place by paragraph, so changing the text size or rotating the phone keeps you on the same passage.
 - Genres and authors you like show up more often.
 - **Search** across all downloaded genres. Tap an author's name to see all their work.
 - **Library**: Liked · Reading (in-progress stories) · Disliked · History.
@@ -20,12 +20,12 @@ An offline-first reading deck: poems, stories and bite-size history, one at a ti
 then open http://localhost:8000
 
 ## Deploy to GitHub Pages
-    git init && git add . && git commit -m "Bloomscroll"
+    git init && git add . && git commit -m "Driftleaf"
     git branch -M main
-    git remote add origin https://github.com/<you>/bloomscroll.git
+    git remote add origin https://github.com/<you>/driftleaf.git
     git push -u origin main
 On GitHub, go to **Settings → Pages → Source: Deploy from a branch → main / (root)**.
-The site goes live at `https://<you>.github.io/bloomscroll/`.
+The site goes live at `https://<you>.github.io/driftleaf/`.
 
 ## Install on iPhone
 1. Open the Pages URL in **Safari** → **Share → Add to Home Screen**.

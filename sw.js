@@ -1,10 +1,10 @@
 /* Service worker.
    - App shell (html/css/js/icons) is precached under a versioned cache.
      Bump VERSION whenever you change any of those files.
-   - Content (data/...) lives in a separate "bloomscroll-data" cache that the
+   - Content (data/...) lives in a separate "driftleaf-data" cache that the
      page fills as you pick genres, so app updates never wipe downloaded books. */
-const VERSION = "bloomscroll-shell-v3";
-const DATA_CACHE = "bloomscroll-data";
+const VERSION = "driftleaf-shell-v4"; // bump on shell changes
+const DATA_CACHE = "driftleaf-data";
 const SHELL = [
   "./",
   "index.html",
@@ -24,7 +24,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== VERSION && k !== DATA_CACHE).map((k) => caches.delete(k))
+        keys.filter((k) => k !== VERSION && k !== DATA_CACHE && k !== "bloomscroll-data" /* pre-rename downloads */).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );

@@ -333,3 +333,19 @@ body:not(.on-reader) .font-ctl { visibility: hidden; }
 /* the deck never scrolls the page (cards flying off-screen would otherwise add scroll area) */
 body.on-feed main { overflow: hidden; }
 .deck-actions { position: relative; z-index: 2; } /* stay above cards in flight */
+
+/* ---------- paged reading (stories) ---------- */
+.page-no { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; padding-bottom: 10px; }
+body:not(.on-reader) .page-no { visibility: hidden; }
+.page-mode { font-family: var(--sans) !important; font-size: 12px !important; letter-spacing: .04em; }
+/* the book scrolls sideways under JS control, never vertically */
+body.on-reader main:has(#reader.paged) { overflow: hidden; }
+#reader.paged .book { overflow: hidden; column-fill: auto; user-select: text; -webkit-user-select: text; }
+#reader.paged .book-head { break-after: column; border-bottom: 0; padding-top: 30%; text-align: center; }
+#reader.paged .prose h3:not(h3 + h3) { break-before: column; margin-top: .6em; }
+#reader.paged .prose p { orphans: 2; widows: 2; }
+#reader.paged .book-end { break-inside: avoid; }
+#reader.paged .book.turn-fwd { animation: turn-fwd .22s ease-out; }
+#reader.paged .book.turn-back { animation: turn-back .22s ease-out; }
+@keyframes turn-fwd { from { opacity: .35; transform: translateX(14px); } }
+@keyframes turn-back { from { opacity: .35; transform: translateX(-14px); } }

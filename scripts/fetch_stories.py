@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 TEXTS = DATA / "texts"
 CACHE = ROOT / ".cache"
-UA = {"User-Agent": "bloomscroll-builder/1.0 (personal offline reader)"}
+UA = {"User-Agent": "driftleaf-builder/1.0 (personal offline reader)"}
 MIRROR = "https://gutenberg.pglaf.org"
 
 TARGET = {"short": 120, "medium": 70, "novel": 60}

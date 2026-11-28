@@ -1,6 +1,6 @@
 {
-  "name": "Bloomscroll",
-  "short_name": "Bloomscroll",
+  "name": "Driftleaf",
+  "short_name": "Driftleaf",
   "description": "An offline feed of public-domain poetry.",
   "start_url": "./",
   "scope": "./",

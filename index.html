@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Bloomscroll</title>
+  <title>Driftleaf</title>
   <meta name="description" content="Offline, public-domain reading feed.">
   <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Bloomscroll">
+  <meta name="apple-mobile-web-app-title" content="Driftleaf">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +21,7 @@
 </head>
 <body class="on-home">
   <header class="topbar">
-    <button id="brand" class="brand" aria-label="Choose genres">bloom<span>scroll</span></button>
+    <button id="brand" class="brand" aria-label="Choose genres">drift<span>leaf</span></button>
     <div class="topbar-right">
       <span id="dl-status" class="progress" hidden></span>
       <span id="progress" class="progress"></span>
@@ -90,7 +90,9 @@
     <section id="view-reader" class="view" aria-label="Reader">
       <div class="reader-bar">
         <button id="reader-back" class="back">← Back</button>
+        <span id="page-no" class="page-no"></span>
         <div class="font-ctl">
+          <button id="page-mode" class="page-mode" hidden aria-label="Switch between pages and scrolling">Scroll</button>
           <button id="font-down" aria-label="Smaller text">A−</button>
           <button id="font-up" aria-label="Larger text">A+</button>
         </div>
