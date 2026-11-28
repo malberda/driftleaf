@@ -1,37 +1,50 @@
 # Bloomscroll
 
-An offline-first feed of public-domain poetry. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
+An offline-first reading deck: poems, stories and bite-size history, one at a time. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
 
-## Features (v1)
-- One poem at a time from ~2,000 public-domain poems (from PoetryDB)
-- ✕ Dislike (card flies left) · Next (slides up) · ♥ Like (flies right), plus an undo button in the top bar
-- Poems you've reacted to or skipped never come back; the top bar shows how many are left
-- Poets you like show up more often
-- Search by title, poet, or any line; tap a poet's name to see all their poems
-- Library: Liked, Disliked and History (everything you've read); you can change a like/dislike from there
-- Keyboard on desktop: ← dislike, → like, ↓/space next, u undo
-- Works fully offline after the first launch
+## Features
+- **Genre picker** on launch. Only the genres you pick are downloaded, and each one is saved for offline use.
+  - Poetry: short poems, sonnets, lyric poems, narrative poems (PoetryDB)
+  - Stories: short stories (<50 pages), novellas (50–100), novels (100+) (Project Gutenberg)
+  - Knowledge: battles, wars, historical figures, political concepts, places (Wikipedia)
+- **Deck**: ✕ Dislike (flies left) · Next (slides up) · ♥ Like (flies right), with undo in the top bar.
+  Anything you've acted on never comes back; the top bar shows how many are left.
+- Long pieces show a preview with **Keep reading**. Stories open in a book-style reader that remembers your place, with adjustable text size.
+- Genres and authors you like show up more often.
+- **Search** across all downloaded genres. Tap an author's name to see all their work.
+- **Library**: Liked · Reading (in-progress stories) · Disliked · History.
+- Keyboard on desktop: ← dislike, → like, ↓/space next, Enter keep reading, u undo.
 
 ## Run locally
     python -m http.server 8000
 then open http://localhost:8000
 
 ## Deploy to GitHub Pages
-    git init && git add . && git commit -m "Bloomscroll v1"
+    git init && git add . && git commit -m "Bloomscroll"
     git branch -M main
     git remote add origin https://github.com/<you>/bloomscroll.git
     git push -u origin main
 On GitHub, go to **Settings → Pages → Source: Deploy from a branch → main / (root)**.
-After a minute or so the site is live at `https://<you>.github.io/bloomscroll/`.
+The site goes live at `https://<you>.github.io/bloomscroll/`.
 
 ## Install on iPhone
-1. Open the Pages URL in **Safari**.
-2. Tap **Share → Add to Home Screen**.
-3. Launch it from the home screen once while online. That download caches all the poems, and after it the app works in airplane mode.
+1. Open the Pages URL in **Safari** → **Share → Add to Home Screen**.
+2. Launch it, pick your genres and tap **Start reading** while online. Novels and stories finish saving in the background (watch the "Saving… %" in the top bar), so leave it open for a minute before you fly.
 
 ## Updating
-Whenever you change any file, bump `VERSION` in `sw.js` (e.g. `bloomscroll-v2`) so phones pick up the new version. Close and reopen the app twice.
+- **App code** (html/css/js): bump `VERSION` in `sw.js`, then close and reopen the app twice.
+- **Content**: re-run a fetch script, then `python scripts/build_index.py`. Phones notice the new version of a genre automatically and download it again.
 
-## Data
-- `scripts/fetch_poems.py`: re-downloads poems from PoetryDB (`python scripts/fetch_poems.py 60` keeps poems of 60 lines or fewer)
-- `scripts/make_icons.py`: regenerates the icons
+## Content pipeline
+| Script | Source | Output |
+|---|---|---|
+| `scripts/fetch_poems.py` | PoetryDB | `data/poetry-*.json` (poem ids stay stable across runs) |
+| `scripts/fetch_stories.py` | Gutenberg catalog + Wikidata (fame ranking), texts from the gutenberg.pglaf.org mirror | `data/stories-*.json`, `data/texts/*.txt` |
+| `scripts/fetch_wiki.py [genre…]` | Wikidata (pick the most notable items) + Wikipedia (lead section; History section for places) | `data/wiki-*.json` |
+| `scripts/build_index.py` | the files above | `data/genres.json` (genre picker menu) |
+| `scripts/make_icons.py` | | `icons/*.png` |
+
+To add a genre: write its `data/<id>.json` (`{"type": "poem"|"story"|"wiki", "items": [...]}`), add it to `GROUPS` in `build_index.py`, and run that script.
+
+## Licences
+Poems and Gutenberg texts are public domain in the US. Wikipedia text is CC BY-SA 4.0; every card links to its source article.

@@ -1,31 +1,69 @@
-"""Download public domain poems from PoetryDB and write data/poems.json.
+"""Download public-domain poems from PoetryDB and split them into poetry genres.
 
-Usage:  python scripts/fetch_poems.py [max_lines]
+Usage:  python scripts/fetch_poems.py
 
-Only poems with at most `max_lines` lines (default 60) are kept, so the feed
-stays snackable. Every author on PoetryDB is long out of copyright.
+Writes data/poetry-short.json, poetry-sonnets.json, poetry-lyric.json and
+poetry-narrative.json. Poem ids are kept stable between runs (likes survive a
+re-fetch) by reusing ids from the previous output files.
 """
 import json
-import sys
+import re
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 API = "https://poetrydb.org"
-MAX_LINES = int(sys.argv[1]) if len(sys.argv) > 1 else 60
-OUT = Path(__file__).resolve().parent.parent / "data" / "poems.json"
+MAX_LINES = 1500
+DATA = Path(__file__).resolve().parent.parent / "data"
+
+GENRES = {
+    "poetry-short": "short",
+    "poetry-sonnets": "sonnet",
+    "poetry-lyric": "lyric",
+    "poetry-narrative": "narrative",
+}
 
 
 def get(path):
     req = urllib.request.Request(API + path, headers={"User-Agent": "bloomscroll-builder/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 
 
+def classify(title, lines):
+    n = sum(1 for l in lines if l.strip())
+    if re.search(r"\bsonnet\b", title, re.I) or n == 14:
+        return "sonnet"
+    if n <= 16:
+        return "short"
+    if n <= 80:
+        return "lyric"
+    return "narrative"
+
+
+def existing_ids():
+    """(author, title) -> numeric id, from previous runs."""
+    ids = {}
+    old = DATA / "poems.json"  # v1 single-file format
+    if old.exists():
+        for p in json.loads(old.read_text(encoding="utf-8")):
+            ids[(p["a"], p["t"])] = int(p["id"])
+    for g in GENRES:
+        f = DATA / f"{g}.json"
+        if f.exists():
+            for p in json.loads(f.read_text(encoding="utf-8"))["items"]:
+                ids[(p["a"], p["t"])] = int(p["id"][1:])
+    return ids
+
+
 def main():
+    ids = existing_ids()
+    next_id = max(ids.values(), default=-1) + 1
+    buckets = {k: [] for k in GENRES.values()}
+    seen = set()
+
     authors = get("/author")["authors"]
-    poems, seen = [], set()
     for i, author in enumerate(authors, 1):
         try:
             res = get("/author/" + urllib.parse.quote(author) + "/title,author,lines,linecount")
@@ -34,26 +72,27 @@ def main():
             continue
         if not isinstance(res, list):
             continue
-        kept = 0
         for p in res:
             lines = [l.rstrip() for l in p.get("lines", [])]
             while lines and not lines[-1]:
                 lines.pop()
-            n = int(p.get("linecount") or len(lines))
-            key = (p["author"], p["title"])
-            if not lines or n > MAX_LINES or key in seen:
+            a, t = p["author"].strip(), p["title"].strip()
+            if not lines or len(lines) > MAX_LINES or (a, t) in seen:
                 continue
-            seen.add(key)
-            poems.append({"t": p["title"].strip(), "a": p["author"].strip(), "l": lines})
-            kept += 1
-        print(f"[{i}/{len(authors)}] {author}: {kept}")
+            seen.add((a, t))
+            if (a, t) not in ids:
+                ids[(a, t)] = next_id
+                next_id += 1
+            buckets[classify(t, lines)].append({"id": f"p{ids[(a, t)]}", "t": t, "a": a, "l": lines})
+        print(f"[{i}/{len(authors)}] {author}")
         time.sleep(0.1)
 
-    for idx, p in enumerate(poems):
-        p["id"] = idx
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(poems, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"\nWrote {len(poems)} poems to {OUT} ({OUT.stat().st_size // 1024} KB)")
+    for genre, kind in GENRES.items():
+        items = sorted(buckets[kind], key=lambda p: int(p["id"][1:]))
+        out = DATA / f"{genre}.json"
+        out.write_text(json.dumps({"type": "poem", "items": items}, ensure_ascii=False, separators=(",", ":")),
+                       encoding="utf-8")
+        print(f"{genre}: {len(items)} poems, {out.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

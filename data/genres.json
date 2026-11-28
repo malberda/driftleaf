@@ -1,0 +1,139 @@
+{
+ "groups": [
+  {
+   "label": "Poetry",
+   "genres": [
+    {
+     "id": "poetry-short",
+     "label": "Short poems",
+     "kind": "Short poem",
+     "blurb": "16 lines or fewer",
+     "type": "poem",
+     "count": 774,
+     "bytes": 348951,
+     "v": "d3876d35d3"
+    },
+    {
+     "id": "poetry-sonnets",
+     "label": "Sonnets",
+     "kind": "Sonnet",
+     "blurb": "Fourteen lines of feeling",
+     "type": "poem",
+     "count": 436,
+     "bytes": 327925,
+     "v": "3e7f7b8bce"
+    },
+    {
+     "id": "poetry-lyric",
+     "label": "Lyric poems",
+     "kind": "Poem",
+     "blurb": "Medium-length poems",
+     "type": "poem",
+     "count": 986,
+     "bytes": 1489397,
+     "v": "0bfbccdf50"
+    },
+    {
+     "id": "poetry-narrative",
+     "label": "Narrative poems",
+     "kind": "Narrative poem",
+     "blurb": "Long-form, story-telling verse",
+     "type": "poem",
+     "count": 362,
+     "bytes": 5230142,
+     "v": "367f43f4b8"
+    }
+   ]
+  },
+  {
+   "label": "Stories",
+   "genres": [
+    {
+     "id": "stories-short",
+     "label": "Short stories",
+     "kind": "Short story",
+     "blurb": "Under 50 pages",
+     "type": "story",
+     "count": 120,
+     "bytes": 4287627,
+     "v": "a2fc2b21a4"
+    },
+    {
+     "id": "stories-medium",
+     "label": "Novellas",
+     "kind": "Novella",
+     "blurb": "50–100 pages",
+     "type": "story",
+     "count": 70,
+     "bytes": 7281889,
+     "v": "84b4a873db"
+    },
+    {
+     "id": "stories-novel",
+     "label": "Novels",
+     "kind": "Novel",
+     "blurb": "100+ pages, famous classics",
+     "type": "story",
+     "count": 60,
+     "bytes": 33908825,
+     "v": "00d5eea35a"
+    }
+   ]
+  },
+  {
+   "label": "Knowledge · from Wikipedia",
+   "genres": [
+    {
+     "id": "wiki-battles",
+     "label": "Battles",
+     "kind": "Battle",
+     "blurb": "Famous battles and sieges",
+     "type": "wiki",
+     "count": 399,
+     "bytes": 676081,
+     "v": "7683031043"
+    },
+    {
+     "id": "wiki-wars",
+     "label": "Wars",
+     "kind": "War",
+     "blurb": "Wars, civil wars, revolutions",
+     "type": "wiki",
+     "count": 297,
+     "bytes": 705807,
+     "v": "4ba99453ac"
+    },
+    {
+     "id": "wiki-figures",
+     "label": "Historical figures",
+     "kind": "Historical figure",
+     "blurb": "Notable people of the past",
+     "type": "wiki",
+     "count": 794,
+     "bytes": 1649607,
+     "v": "ea14a0ea90"
+    },
+    {
+     "id": "wiki-politics",
+     "label": "Political concepts",
+     "kind": "Political concept",
+     "blurb": "Ideologies, systems and ideas",
+     "type": "wiki",
+     "count": 288,
+     "bytes": 548862,
+     "v": "19bbce8284"
+    },
+    {
+     "id": "wiki-places",
+     "label": "Places",
+     "kind": "Place",
+     "blurb": "Countries, states and cities, with their history",
+     "type": "wiki",
+     "count": 700,
+     "bytes": 2567116,
+     "v": "9874fde911"
+    }
+   ]
+  }
+ ]
+}

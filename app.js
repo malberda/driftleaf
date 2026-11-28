@@ -1,10 +1,22 @@
-/* Bloomscroll — offline public-domain reading deck (poetry). */
+/* Bloomscroll — offline public-domain reading deck. */
 (() => {
   "use strict";
 
-  // ---------- persisted state ----------
-  // likes/dislikes: { id: timestamp }   seen: ids in the order you finished them
-  // current: id of the card on top of the deck
+  const $ = (s) => document.querySelector(s);
+  const scroller = $("#scroller");
+  const stage = $("#stage");
+  const DATA_CACHE = "bloomscroll-data";
+
+  // =====================================================================
+  // Persisted state
+  //   likes / dislikes : { id: timestamp }
+  //   seen             : ids finished in the deck (liked, disliked or skipped), in order
+  //   current          : id on top of the deck
+  //   genres           : selected genre ids
+  //   where            : { id: genre } for everything you've touched, so Library can find it
+  //   pos              : { id: { i: paragraph index, pct, at } } reading positions
+  //   offline          : { genre: version } genres fully saved for offline
+  // =====================================================================
   const KEY = "bloomscroll.v1";
   const state = migrate(load());
   function load() {
@@ -18,54 +30,167 @@
     s = s || {};
     s.likes = s.likes || {};
     s.dislikes = s.dislikes || {};
-    if (s.v !== 2) {
-      // v1 marked everything that merely scrolled past as seen; only keep
-      // poems you actually reacted to.
+    s.seen = s.seen || [];
+    if ((s.v || 1) < 2) {
       s.seen = Object.entries({ ...s.likes, ...s.dislikes }).sort((a, b) => a[1] - b[1]).map(([id]) => +id);
       s.current = null;
-      s.v = 2;
     }
+    if ((s.v || 1) < 3) {
+      // v2 poem ids were bare numbers; now every id is prefixed by its source.
+      const fix = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => ["p" + k, v]));
+      const hadPoems = s.seen.length || Object.keys(s.likes).length;
+      s.likes = fix(s.likes);
+      s.dislikes = fix(s.dislikes);
+      s.seen = s.seen.map((n) => "p" + n);
+      s.current = s.current == null ? null : "p" + s.current;
+      if (hadPoems) s.genres = ["poetry-short", "poetry-sonnets", "poetry-lyric", "poetry-narrative"];
+    }
+    s.v = 3;
+    s.genres = s.genres || [];
+    s.where = s.where || {};
+    s.pos = s.pos || {};
+    s.offline = s.offline || {};
+    s.font = s.font || 18;
     return s;
   }
   const seen = new Set(state.seen);
 
-  let poems = [];
-  let hay = [];
-  let byId = new Map();
+  // =====================================================================
+  // Data: genre menu, genre files, texts (all cached for offline)
+  // =====================================================================
+  let menu = null;                 // genres.json
+  const genreInfo = new Map();     // id -> {label, kind, type, count, bytes, v}
+  const loaded = new Map();        // genre id -> items[]
+  const items = new Map();         // item id -> item (with .g = genre id)
+  const hay = new Map();           // item id -> lowercase search text
 
-  const $ = (s) => document.querySelector(s);
-  const stage = $("#stage");
-  const scroller = $("#scroller");
+  const hasCache = "caches" in window;
 
-  // ---------- recommendation ----------
-  // Poets get a score from your likes/dislikes; liked poets are drawn more
-  // often. 25% of picks are pure random so the deck keeps exploring.
-  function authorScores() {
-    const s = new Map();
-    const bump = (id, v) => { const p = byId.get(+id); if (p) s.set(p.a, (s.get(p.a) || 0) + v); };
-    for (const id in state.likes) bump(id, 1);
-    for (const id in state.dislikes) bump(id, -0.7);
-    return s;
+  async function cachedFetch(url) {
+    if (hasCache) {
+      const hit = await caches.match(url);
+      if (hit) return hit;
+      const res = await fetch(url);
+      if (res.ok) {
+        const c = await caches.open(DATA_CACHE);
+        await c.put(url, res.clone());
+      }
+      return res;
+    }
+    return fetch(url);
   }
 
-  function pickNext() {
-    const pool = poems.filter((p) => !seen.has(p.id) && !state.dislikes[p.id]);
-    if (!pool.length) return null;
-    if (Math.random() < 0.25) return pool[(Math.random() * pool.length) | 0];
-    const scores = authorScores();
-    const sample = Array.from({ length: 40 }, () => pool[(Math.random() * pool.length) | 0]);
-    const w = sample.map((p) => Math.exp(Math.max(-3, Math.min(3, scores.get(p.a) || 0))));
-    let r = Math.random() * w.reduce((a, b) => a + b, 0);
-    for (let i = 0; i < sample.length; i++) if ((r -= w[i]) <= 0) return sample[i];
-    return sample[sample.length - 1];
+  async function loadMenu() {
+    // Network first so new genres show up; cached copy when offline.
+    const url = "data/genres.json";
+    try {
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) throw 0;
+      if (hasCache) (await caches.open(DATA_CACHE)).put(url, res.clone());
+      menu = await res.json();
+    } catch {
+      const hit = hasCache && (await caches.match(url));
+      if (!hit) throw new Error("offline and nothing cached");
+      menu = await hit.json();
+    }
+    for (const g of menu.groups) for (const x of g.genres) genreInfo.set(x.id, x);
   }
 
-  // ---------- rendering helpers ----------
+  const loading = new Map();
+  function loadGenre(gid) {
+    if (!loading.has(gid)) {
+      const p = fetchGenre(gid);
+      loading.set(gid, p);
+      p.catch(() => loading.delete(gid)); // allow a retry later
+    }
+    return loading.get(gid);
+  }
+  async function fetchGenre(gid) {
+    const info = genreInfo.get(gid);
+    if (!info) return;
+    const res = await cachedFetch(`data/${gid}.json?v=${info.v}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const doc = await res.json();
+    for (const it of doc.items) {
+      it.g = gid;
+      it.type = doc.type;
+      items.set(it.id, it);
+    }
+    loaded.set(gid, doc.items);
+    if (doc.type !== "story") markOffline(gid);
+  }
+
+  function markOffline(gid) {
+    const info = genreInfo.get(gid);
+    if (info && state.offline[gid] !== info.v) { state.offline[gid] = info.v; save(); }
+  }
+
+  function textURL(it) { return `data/texts/${it.id}.txt`; }
+
+  // Save every story text of the selected story genres in the background.
+  let prefetching = false;
+  async function prefetchTexts() {
+    if (prefetching || !hasCache) return;
+    prefetching = true;
+    const status = $("#dl-status");
+    try {
+      const c = await caches.open(DATA_CACHE);
+      for (const gid of state.genres) {
+        const info = genreInfo.get(gid);
+        if (!info || info.type !== "story" || state.offline[gid] === info.v) continue;
+        const list = loaded.get(gid) || [];
+        let done = 0;
+        const queue = [...list];
+        const worker = async () => {
+          while (queue.length) {
+            const it = queue.shift();
+            const url = textURL(it);
+            if (!(await c.match(url))) {
+              try { const r = await fetch(url); if (r.ok) await c.put(url, r); } catch {}
+            }
+            done++;
+            status.hidden = false;
+            status.textContent = `Saving ${info.label.toLowerCase()} ${Math.round((100 * done) / list.length)}%`;
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        // Only mark offline if everything really made it into the cache.
+        const missing = (await Promise.all(list.map((it) => c.match(textURL(it))))).filter((x) => !x).length;
+        if (!missing) markOffline(gid);
+        renderHome();
+      }
+    } finally {
+      prefetching = false;
+      status.hidden = true;
+    }
+  }
+
+  function indexForSearch(it) {
+    let body = it.type === "poem" ? it.l.join("\n") : it.type === "story" ? it.x : (it.d || "") + "\n" + it.x;
+    hay.set(it.id, (it.t + "\n" + (it.a || "") + "\n" + body).toLowerCase());
+  }
+
+  // =====================================================================
+  // Helpers
+  // =====================================================================
   const ICON = {
     heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inline = (s) => esc(s).replace(/_([^_\n]{1,200})_/g, "<em>$1</em>");
+  const kindOf = (it) => genreInfo.get(it.g)?.kind || "";
+  const fmtMB = (b) => (b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB");
+  const pages = (w) => Math.max(1, Math.round(w / 250));
+  function readTime(w) {
+    const m = Math.round(w / 230);
+    if (m < 60) return `${Math.max(1, m)} min`;
+    const h = m / 60;
+    return `${h < 10 ? h.toFixed(1).replace(/\.0$/, "") : Math.round(h)} h`;
+  }
+  const wikiURL = (it) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(it.t.replace(/ /g, "_"));
 
   function poemHTML(lines) {
     const stanzas = [[]];
@@ -74,74 +199,172 @@
       else stanzas[stanzas.length - 1].push(l);
     }
     return stanzas.filter((s) => s.length)
-      .map((s) => '<div class="stanza">' + s.map((l) => '<span class="ln">' + esc(l) + "</span>").join("") + "</div>")
+      .map((s) => '<div class="stanza">' + s.map((l) => '<span class="ln">' + inline(l) + "</span>").join("") + "</div>")
       .join("");
   }
 
-  // mode: "deck" (no inline buttons, has stamps) or "reader" (like/dislike toggles)
-  function cardEl(p, mode) {
+  // Paragraph text -> HTML. "## X" = section heading, "### X" = subsection, "# X" = chapter heading.
+  function proseHTML(text, numbered) {
+    return text.split("\n\n").map((p, i) => {
+      const n = numbered ? ` data-i="${i}"` : "";
+      if (p.startsWith("### ")) return `<h4${n}>${esc(p.slice(4))}</h4>`;
+      if (p.startsWith("## ")) return `<h3${n}>${esc(p.slice(3))}</h3>`;
+      if (p.startsWith("# ")) return `<h3${n}>${esc(p.slice(2))}</h3>`;
+      return `<p${n}>${inline(p)}</p>`;
+    }).join("");
+  }
+
+  const POEM_PREVIEW = 40;   // longer poems show a preview in the deck
+  const nonBlank = (l) => l.filter((x) => x.trim()).length;
+  const wikiLead = (it) => it.x.split(/\n\n## /)[0];
+  const hasMore = (it) =>
+    it.type === "story" || (it.type === "poem" && nonBlank(it.l) > POEM_PREVIEW) || (it.type === "wiki" && wikiLead(it) !== it.x);
+
+  // =====================================================================
+  // Cards
+  // =====================================================================
+  function metaLine(it) {
+    if (it.type === "story") return `${pages(it.w)} pages · ${readTime(it.w)}`;
+    if (it.type === "poem") { const n = nonBlank(it.l); return n > 20 ? `${n} lines` : ""; }
+    return "";
+  }
+
+  function bodyHTML(it, full) {
+    if (it.type === "poem") {
+      if (full || nonBlank(it.l) <= POEM_PREVIEW) return '<div class="poem">' + poemHTML(it.l) + "</div>";
+      let n = 0, cut = 0;
+      for (; cut < it.l.length && n < 24; cut++) if (it.l[cut].trim()) n++;
+      return '<div class="preview clipped"><div class="poem">' + poemHTML(it.l.slice(0, cut)) + "</div></div>";
+    }
+    if (it.type === "story") {
+      return '<div class="preview clipped prose">' + proseHTML(it.x) + "</div>";
+    }
+    // wiki
+    const text = full ? it.x : wikiLead(it);
+    return '<div class="prose">' + proseHTML(text) + "</div>" +
+      `<span class="source">From <a href="${wikiURL(it)}" target="_blank" rel="noopener">Wikipedia</a> · CC BY-SA 4.0</span>`;
+  }
+
+  function readMoreLabel(it) {
+    const p = state.pos[it.id];
+    if (it.type === "story") return p ? `Continue · ${p.pct}%` : "Start reading";
+    if (it.type === "poem") return `Read the whole poem`;
+    return "Read the history";
+  }
+
+  // mode: "deck" (stamps, preview) or "reader" (full text + like/dislike toggles)
+  function cardEl(it, mode) {
     const el = document.createElement("article");
     el.className = "card";
-    el.dataset.id = p.id;
+    el.dataset.id = it.id;
+    const full = mode === "reader";
+    const meta = metaLine(it);
     el.innerHTML =
       '<div class="card-body">' +
-        '<p class="kind">Poem</p>' +
-        "<h2>" + esc(p.t) + "</h2>" +
-        '<p class="author"><a class="author-link" href="#">' + esc(p.a) + "</a></p>" +
-        '<div class="poem">' + poemHTML(p.l) + "</div>" +
+        `<p class="kind"><span>${esc(kindOf(it))}</span>${meta ? `<span class="km">${meta}</span>` : ""}</p>` +
+        "<h2>" + esc(it.t) + "</h2>" +
+        (it.type === "wiki"
+          ? (it.d ? `<p class="desc">${esc(it.d)}</p>` : "")
+          : `<p class="author"><a class="author-link" href="#">${esc(it.a)}</a></p>`) +
+        bodyHTML(it, full) +
+        (!full && hasMore(it) ? `<button class="keep-reading">${readMoreLabel(it)} ${ICON.arrow}</button>` : "") +
       "</div>" +
       (mode === "deck"
         ? '<div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div>'
-        : '<div class="actions">' +
-            '<button class="act dislike">' + ICON.x + "<span>Dislike</span></button>" +
-            '<button class="act like">' + ICON.heart + "<span>Like</span></button>" +
-          "</div>");
+        : reactionButtonsHTML());
 
-    el.querySelector(".author-link").onclick = (e) => {
-      e.preventDefault();
-      $("#search-input").value = p.a;
-      show("search");
-      runSearch();
-    };
-
-    if (mode === "reader") {
-      const likeBtn = el.querySelector(".act.like");
-      const disBtn = el.querySelector(".act.dislike");
-      const sync = () => {
-        likeBtn.classList.toggle("on", !!state.likes[p.id]);
-        disBtn.classList.toggle("on", !!state.dislikes[p.id]);
-        likeBtn.querySelector("span").textContent = state.likes[p.id] ? "Liked" : "Like";
-        disBtn.querySelector("span").textContent = state.dislikes[p.id] ? "Disliked" : "Dislike";
-      };
-      sync();
-      likeBtn.onclick = () => { setReaction(p.id, state.likes[p.id] ? null : "like"); sync(); };
-      disBtn.onclick = () => { setReaction(p.id, state.dislikes[p.id] ? null : "dislike"); sync(); };
-    }
+    const al = el.querySelector(".author-link");
+    if (al) al.onclick = (e) => { e.preventDefault(); searchFor(it.a); };
+    const kr = el.querySelector(".keep-reading");
+    if (kr) kr.onclick = () => openReader(it);
+    if (mode === "reader") wireReactions(el, it);
     return el;
   }
 
-  // Reacting from the reader also counts as "seen", so it won't come up in the deck.
-  function setReaction(id, kind) {
-    delete state.likes[id];
-    delete state.dislikes[id];
-    if (kind === "like") state.likes[id] = Date.now();
-    if (kind === "dislike") state.dislikes[id] = Date.now();
-    if (kind && !seen.has(id)) seen.add(id);
+  function reactionButtonsHTML() {
+    return '<div class="actions">' +
+      '<button class="act dislike">' + ICON.x + "<span>Dislike</span></button>" +
+      '<button class="act like">' + ICON.heart + "<span>Like</span></button>" +
+      "</div>";
+  }
+  function wireReactions(root, it) {
+    const likeBtn = root.querySelector(".act.like");
+    const disBtn = root.querySelector(".act.dislike");
+    const sync = () => {
+      likeBtn.classList.toggle("on", !!state.likes[it.id]);
+      disBtn.classList.toggle("on", !!state.dislikes[it.id]);
+      likeBtn.querySelector("span").textContent = state.likes[it.id] ? "Liked" : "Like";
+      disBtn.querySelector("span").textContent = state.dislikes[it.id] ? "Disliked" : "Dislike";
+    };
+    sync();
+    likeBtn.onclick = () => { setReaction(it, state.likes[it.id] ? null : "like"); sync(); };
+    disBtn.onclick = () => { setReaction(it, state.dislikes[it.id] ? null : "dislike"); sync(); };
+  }
+
+  // Reacting outside the deck also counts as "seen", so it won't come up again.
+  function setReaction(it, kind) {
+    delete state.likes[it.id];
+    delete state.dislikes[it.id];
+    if (kind === "like") state.likes[it.id] = Date.now();
+    if (kind === "dislike") state.dislikes[it.id] = Date.now();
+    if (kind) seen.add(it.id);
+    state.where[it.id] = it.g;
     save();
     updateProgress();
   }
 
-  // ---------- deck ----------
-  let topEl = null;        // element currently on top of the stage
-  let busy = false;        // locks input while a card is animating
-  const undoStack = [];    // this session's actions: { id, kind }
+  // =====================================================================
+  // Recommendation
+  //   1. pick a genre (genres you like more come up more, but all appear)
+  //   2. within it, favour authors you've liked; 25% pure random
+  // =====================================================================
+  function scores() {
+    const author = new Map(), genre = new Map();
+    const bump = (id, v) => {
+      const it = items.get(id);
+      if (!it) return;
+      if (it.a) author.set(it.a, (author.get(it.a) || 0) + v);
+      genre.set(it.g, (genre.get(it.g) || 0) + v);
+    };
+    for (const id in state.likes) bump(id, 1);
+    for (const id in state.dislikes) bump(id, -0.6);
+    return { author, genre };
+  }
+  const clip = (v, m) => Math.max(-m, Math.min(m, v));
+  function weighted(list, weightOf) {
+    const w = list.map(weightOf);
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) if ((r -= w[i]) <= 0) return list[i];
+    return list[list.length - 1];
+  }
+
+  function poolOf(gid) {
+    return (loaded.get(gid) || []).filter((it) => !seen.has(it.id) && !state.dislikes[it.id]);
+  }
+
+  function pickNext() {
+    const { author, genre } = scores();
+    const pools = state.genres.map((g) => [g, poolOf(g)]).filter(([, p]) => p.length);
+    if (!pools.length) return null;
+    const [, pool] = weighted(pools, ([g]) => Math.exp(0.15 * clip(genre.get(g) || 0, 8)));
+    if (Math.random() < 0.25) return pool[(Math.random() * pool.length) | 0];
+    const sample = Array.from({ length: 40 }, () => pool[(Math.random() * pool.length) | 0]);
+    return weighted(sample, (it) => Math.exp(clip(author.get(it.a) || 0, 3)));
+  }
+
+  // =====================================================================
+  // Deck
+  // =====================================================================
+  let topEl = null;
+  let busy = false;
+  const undoStack = [];
   const ANIM = 380;
 
   function enter(el, fromClass) {
     el.classList.add(fromClass);
     stage.appendChild(el);
-    void el.offsetWidth; // commit start position before animating
-    requestAnimationFrame(() => el.classList.remove(fromClass));
+    void el.offsetWidth; // commit the start position, then animate to rest
+    el.classList.remove(fromClass);
     topEl = el;
   }
   function leave(el, toClass) {
@@ -153,10 +376,11 @@
   function doneEl() {
     const el = document.createElement("div");
     el.className = "done";
-    el.innerHTML = "<h2>You've read every poem.</h2><p>" + seen.size.toLocaleString() +
-      ' poems read. Your likes and dislikes are kept.</p><button class="btn">Start over</button>';
-    el.querySelector("button").onclick = () => {
-      seen.clear();
+    el.innerHTML = "<h2>You've read everything here.</h2><p>Add more genres, or start these over.<br>Your likes and dislikes are kept.</p>" +
+      '<button class="btn" data-a="genres">Choose genres</button><br><br><button class="back" data-a="reset">Start over</button>';
+    el.querySelector('[data-a="genres"]').onclick = () => show("home");
+    el.querySelector('[data-a="reset"]').onclick = () => {
+      for (const g of state.genres) for (const it of loaded.get(g) || []) seen.delete(it.id);
       save();
       leave(topEl, "to-above");
       dealNext("from-below");
@@ -165,22 +389,23 @@
   }
 
   function dealNext(fromClass) {
-    const p = pickNext();
-    state.current = p ? p.id : null;
+    const it = pickNext();
+    state.current = it ? it.id : null;
     save();
-    enter(p ? cardEl(p, "deck") : doneEl(), fromClass);
+    enter(it ? cardEl(it, "deck") : doneEl(), fromClass);
     updateProgress();
   }
 
   function act(kind) {
     if (busy || state.current == null || current !== "feed") return;
+    const it = items.get(state.current);
+    if (!it) return;
     busy = true;
-    const id = state.current;
-    undoStack.push({ id, kind });
-    seen.add(id);
-    if (kind === "like") state.likes[id] = Date.now();
-    if (kind === "dislike") state.dislikes[id] = Date.now();
-
+    undoStack.push({ id: it.id, kind });
+    seen.add(it.id);
+    state.where[it.id] = it.g;
+    if (kind === "like") state.likes[it.id] = Date.now();
+    if (kind === "dislike") state.dislikes[it.id] = Date.now();
     leave(topEl, kind === "like" ? "to-right" : kind === "dislike" ? "to-left" : "to-above");
     dealNext(kind === "next" ? "from-below" : "from-back");
     setTimeout(() => (busy = false), ANIM);
@@ -196,25 +421,26 @@
     state.current = id;
     save();
     leave(topEl, "to-below");
-    enter(cardEl(byId.get(id), "deck"), "from-above");
+    enter(cardEl(items.get(id), "deck"), "from-above");
     updateProgress();
     setTimeout(() => (busy = false), ANIM);
   }
 
-  function startDeck() {
-    const p = byId.get(state.current);
-    if (p && !seen.has(p.id) && !state.dislikes[p.id]) {
-      topEl = cardEl(p, "deck");
-      stage.appendChild(topEl);
-      updateProgress();
-    } else {
-      dealNext("from-back");
-    }
+  // Rebuild the deck after the genre selection changes.
+  function resetDeck() {
+    stage.innerHTML = "";
+    topEl = null;
+    undoStack.length = 0;
+    const it = items.get(state.current);
+    const ok = it && state.genres.includes(it.g) && !seen.has(it.id) && !state.dislikes[it.id];
+    if (ok) { topEl = cardEl(it, "deck"); stage.appendChild(topEl); updateProgress(); }
+    else dealNext("from-back");
   }
 
   function updateProgress() {
-    const left = poems.length - seen.size;
-    $("#progress").textContent = poems.length ? left.toLocaleString() + " left" : "";
+    let left = 0;
+    for (const g of state.genres) left += poolOf(g).length;
+    $("#progress").textContent = left.toLocaleString() + " left";
     $("#btn-undo").disabled = !undoStack.length;
   }
 
@@ -228,117 +454,287 @@
     const k = e.key;
     if (k === "ArrowRight" || k === "l") act("like");
     else if (k === "ArrowLeft" || k === "h") act("dislike");
-    else if (k === "ArrowDown" || k === " " || k === "j" || k === "Enter") act("next");
+    else if (k === "ArrowDown" || k === " " || k === "j") act("next");
     else if (k === "u" || k === "z") undo();
+    else if (k === "Enter" && topEl?.querySelector(".keep-reading")) topEl.querySelector(".keep-reading").click();
     else return;
     e.preventDefault();
   });
 
-  // ---------- rows (search / library) ----------
-  function rowEl(p, snippet) {
-    const b = document.createElement("button");
-    b.className = "row";
-    const badge = state.likes[p.id] ? '<span class="badge like">' + ICON.heart + "</span>"
-      : state.dislikes[p.id] ? '<span class="badge nope">' + ICON.x + "</span>" : "";
-    b.innerHTML = '<div class="rmain"><div class="rt">' + esc(p.t) + '</div><div class="ra">' + esc(p.a) + "</div>" +
-      (snippet ? '<div class="rs">' + esc(snippet.trim()) + "</div>" : "") + "</div>" + badge;
-    b.onclick = () => openReader(p);
-    return b;
-  }
-  const firstLine = (p) => p.l.find((l) => l.trim()) || "";
+  // =====================================================================
+  // Home: genre picker
+  // =====================================================================
+  const picked = new Set(state.genres);
 
-  // ---------- search ----------
+  function renderHome() {
+    if (!menu) return;
+    const root = $("#genre-groups");
+    root.innerHTML = "";
+    for (const group of menu.groups) {
+      const g = document.createElement("div");
+      g.className = "group";
+      const allOn = group.genres.every((x) => picked.has(x.id));
+      g.innerHTML = `<h3><span>${esc(group.label)}</span><button>${allOn ? "Clear" : "All"}</button></h3><div class="tiles"></div>`;
+      g.querySelector("h3 button").onclick = () => {
+        for (const x of group.genres) allOn ? picked.delete(x.id) : picked.add(x.id);
+        renderHome();
+      };
+      const tiles = g.querySelector(".tiles");
+      for (const x of group.genres) {
+        const t = document.createElement("button");
+        t.className = "tile" + (picked.has(x.id) ? " on" : "");
+        const saved = state.offline[x.id] === x.v;
+        t.innerHTML = `<span class="check">${ICON.check}</span><div class="tl">${esc(x.label)}</div>` +
+          `<div class="tb">${esc(x.blurb)}</div>` +
+          `<div class="tm">${x.count.toLocaleString()} · ${fmtMB(x.bytes)}${saved ? ' · <span class="ok">saved</span>' : ""}</div>`;
+        t.onclick = () => { picked.has(x.id) ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+        tiles.appendChild(t);
+      }
+      root.appendChild(g);
+    }
+    let n = 0, bytes = 0;
+    for (const id of picked) {
+      const x = genreInfo.get(id);
+      if (!x) continue;
+      n += x.count;
+      if (state.offline[id] !== x.v) bytes += x.bytes;
+    }
+    $("#home-summary").textContent = picked.size
+      ? `${n.toLocaleString()} pieces` + (bytes ? ` · ${fmtMB(bytes)} to download` : " · all saved offline")
+      : "Choose at least one";
+    $("#btn-start").disabled = !picked.size;
+    $("#btn-start").textContent = state.genres.length ? "Continue reading" : "Start reading";
+  }
+
+  $("#btn-start").onclick = async () => {
+    const btn = $("#btn-start");
+    btn.disabled = true;
+    btn.textContent = "Loading…";
+    const chosen = [...picked].filter((g) => genreInfo.has(g));
+    try {
+      await Promise.all(chosen.map(loadGenre));
+    } catch {
+      btn.disabled = false;
+      btn.textContent = "Couldn't download. Try again online";
+      return;
+    }
+    const changed = chosen.join() !== state.genres.join();
+    state.genres = chosen;
+    save();
+    for (const g of chosen) for (const it of loaded.get(g)) if (!hay.has(it.id)) indexForSearch(it);
+    if (changed || !topEl) resetDeck();
+    show("feed");
+    renderHome();
+    prefetchTexts();
+  };
+
+  // =====================================================================
+  // Search
+  // =====================================================================
   let searchTimer;
+  function searchFor(q) {
+    $("#search-input").value = q;
+    show("search");
+  }
   function runSearch() {
     const q = $("#search-input").value.trim().toLowerCase();
     const out = $("#search-results");
     const meta = $("#search-meta");
     out.innerHTML = "";
-    if (q.length < 2) { meta.textContent = poems.length.toLocaleString() + " poems available offline"; return; }
-
+    if (q.length < 2) { meta.textContent = items.size.toLocaleString() + " pieces available offline"; return; }
     const terms = q.split(/\s+/);
     const hits = [];
-    for (let i = 0; i < poems.length; i++) {
-      if (!terms.every((t) => hay[i].includes(t))) continue;
-      const p = poems[i];
-      const head = (p.t + " " + p.a).toLowerCase();
-      hits.push([terms.every((t) => head.includes(t)) ? 0 : 1, p]);
+    for (const [id, h] of hay) {
+      if (!terms.every((t) => h.includes(t))) continue;
+      const it = items.get(id);
+      const head = (it.t + " " + (it.a || "")).toLowerCase();
+      hits.push([terms.every((t) => head.includes(t)) ? 0 : 1, it]);
     }
-    hits.sort((a, b) => a[0] - b[0] || a[1].a.localeCompare(b[1].a) || a[1].t.localeCompare(b[1].t));
+    hits.sort((a, b) => a[0] - b[0] || (a[1].a || "").localeCompare(b[1].a || "") || a[1].t.localeCompare(b[1].t));
     meta.textContent = hits.length.toLocaleString() + (hits.length === 1 ? " result" : " results") +
       (hits.length > 150 ? " · showing 150" : "");
     const frag = document.createDocumentFragment();
-    for (const [, p] of hits.slice(0, 150)) {
-      const line = p.l.find((l) => terms.some((t) => l.toLowerCase().includes(t))) || firstLine(p);
-      frag.appendChild(rowEl(p, line));
-    }
+    for (const [, it] of hits.slice(0, 150)) frag.appendChild(rowEl(it, snippetFor(it, terms)));
     out.appendChild(frag);
+  }
+  function snippetFor(it, terms) {
+    const lines = it.type === "poem" ? it.l : it.x.split("\n\n");
+    const hit = terms && lines.find((l) => terms.some((t) => l.toLowerCase().includes(t)));
+    return hit || firstLine(it);
   }
   $("#search-input").addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(runSearch, 150);
   });
 
-  // ---------- library ----------
+  // =====================================================================
+  // Library
+  // =====================================================================
+  function firstLine(it) {
+    if (it.type === "poem") return it.l.find((l) => l.trim()) || "";
+    return it.x.split("\n\n").find((p) => !p.startsWith("#")) || "";
+  }
+  function rowEl(it, snippet) {
+    const b = document.createElement("button");
+    b.className = "row";
+    const badge = state.likes[it.id] ? '<span class="badge like">' + ICON.heart + "</span>"
+      : state.dislikes[it.id] ? '<span class="badge nope">' + ICON.x + "</span>" : "";
+    const p = state.pos[it.id];
+    const sub = it.type === "wiki" ? it.d : it.a;
+    b.innerHTML = '<div class="rmain">' +
+      `<div class="rk">${esc(kindOf(it))}</div>` +
+      `<div class="rt">${esc(it.t)}</div>` +
+      (sub ? `<div class="ra">${esc(sub)}</div>` : "") +
+      (snippet ? `<div class="rs">${esc(snippet.replace(/^#+ /, "").trim())}</div>` : "") +
+      (p && it.type === "story" ? `<div class="rp">${p.pct}% read</div>` : "") +
+      "</div>" + badge;
+    b.onclick = () => openReader(it);
+    return b;
+  }
+
   let seg = "liked";
   function renderLibrary() {
     document.querySelectorAll(".seg").forEach((b) => b.classList.toggle("active", b.dataset.seg === seg));
     const list = $("#library-list");
     const meta = $("#library-meta");
     list.innerHTML = "";
+    let ids;
+    if (seg === "history") ids = [...seen].reverse();
+    else if (seg === "reading") ids = Object.entries(state.pos).filter(([, p]) => p.pct < 98).sort((a, b) => b[1].at - a[1].at).map(([id]) => id);
+    else ids = Object.entries(seg === "liked" ? state.likes : state.dislikes).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+    const list2 = ids.map((id) => items.get(id)).filter(Boolean);
 
-    let items;
-    if (seg === "history") {
-      items = [...seen].reverse().map((id) => byId.get(id)).filter(Boolean);
-    } else {
-      const src = seg === "liked" ? state.likes : state.dislikes;
-      items = Object.entries(src).sort((a, b) => b[1] - a[1]).map(([id]) => byId.get(+id)).filter(Boolean);
-    }
-
-    const noun = { liked: "liked", disliked: "disliked", history: "read" }[seg];
-    meta.textContent = items.length ? items.length.toLocaleString() + " " + noun : "";
-    if (!items.length) {
+    const noun = { liked: "liked", disliked: "disliked", history: "read", reading: "in progress" }[seg];
+    meta.textContent = list2.length ? list2.length.toLocaleString() + " " + noun : "";
+    if (!list2.length) {
       list.innerHTML = '<p class="empty">' + {
         liked: "Tap the heart on anything you love<br>and it will live here.",
         disliked: "Nothing disliked yet.",
-        history: "Poems you've read will show up here.",
+        history: "Everything you've read will show up here.",
+        reading: "Stories you've started will show up here.",
       }[seg] + "</p>";
       return;
     }
     const frag = document.createDocumentFragment();
-    for (const p of items) frag.appendChild(rowEl(p, firstLine(p)));
+    for (const it of list2) frag.appendChild(rowEl(it, firstLine(it)));
     list.appendChild(frag);
   }
   document.querySelectorAll(".seg").forEach((b) =>
     b.addEventListener("click", () => { seg = b.dataset.seg; renderLibrary(); scroller.scrollTop = 0; })
   );
 
-  // ---------- reader ----------
+  // =====================================================================
+  // Reader
+  // =====================================================================
   let returnTo = "feed";
-  function openReader(p) {
-    returnTo = current;
+  let readingId = null;
+
+  function applyFont() { $("#reader").style.setProperty("--read-size", state.font + "px"); }
+  $("#font-down").onclick = () => { state.font = Math.max(14, state.font - 1); applyFont(); save(); };
+  $("#font-up").onclick = () => { state.font = Math.min(26, state.font + 1); applyFont(); save(); };
+
+  async function openReader(it) {
+    if (current !== "reader") returnTo = current;
+    readingId = null;
     const r = $("#reader");
     r.innerHTML = "";
-    r.appendChild(cardEl(p, "reader"));
+    applyFont();
     show("reader");
     scroller.scrollTop = 0;
+
+    if (it.type !== "story") {
+      r.appendChild(cardEl(it, "reader"));
+      return;
+    }
+
+    r.innerHTML = '<p class="empty">Opening…</p>';
+    let text;
+    try {
+      text = (await (await cachedFetch(textURL(it))).text()).replace(/\r\n?/g, "\n");
+    } catch {
+      r.innerHTML = '<p class="empty">This one hasn\'t been saved for offline yet.<br>Open the app online for a minute so it can finish downloading.</p>';
+      return;
+    }
+    const el = document.createElement("article");
+    el.className = "book";
+    el.innerHTML =
+      '<header class="book-head">' +
+        `<p class="kind">${esc(kindOf(it))}</p>` +
+        `<h2>${esc(it.t)}</h2>` +
+        `<p class="author"><a class="author-link" href="#">${esc(it.a)}</a></p>` +
+        `<p class="meta">${metaLine(it)}</p>` +
+      "</header>" +
+      `<div class="prose">${proseHTML(text, true)}</div>` +
+      `<footer class="book-end"><p>The end.</p>${reactionButtonsHTML()}</footer>`;
+    el.querySelector(".author-link").onclick = (e) => { e.preventDefault(); searchFor(it.a); };
+    wireReactions(el, it);
+    r.innerHTML = "";
+    r.appendChild(el);
+
+    state.where[it.id] = it.g;
+    const p = state.pos[it.id];
+    if (p && p.i > 0) {
+      const target = el.querySelector(`[data-i="${p.i}"]`);
+      if (target) scroller.scrollTop = target.offsetTop - 12;
+    }
+    readingId = it.id;
+    $("#read-progress").hidden = false;
+    trackReading();
   }
+
+  // Remember the first visible paragraph so the story reopens where you left off.
+  let trackTimer;
+  function trackReading() {
+    if (current !== "reader" || !readingId) return;
+    const el = $("#reader .book");
+    if (!el) return;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    const pct = max > 0 ? Math.min(100, Math.round((100 * scroller.scrollTop) / max)) : 100;
+    $("#read-progress div").style.width = pct + "%";
+
+    const top = scroller.getBoundingClientRect().top + 4;
+    const x = scroller.getBoundingClientRect().left + scroller.clientWidth / 2;
+    let node = document.elementFromPoint(x, top + 20);
+    while (node && node !== el && !node.dataset?.i) node = node.parentElement;
+    const i = node && node.dataset?.i ? +node.dataset.i : 0;
+    const prev = state.pos[readingId];
+    if (!prev || prev.i !== i || prev.pct !== pct) {
+      state.pos[readingId] = { i, pct, at: Date.now() };
+      save();
+    }
+  }
+  scroller.addEventListener("scroll", () => {
+    if (current !== "reader" || !readingId) return;
+    clearTimeout(trackTimer);
+    trackTimer = setTimeout(trackReading, 250);
+  }, { passive: true });
+
   $("#reader-back").onclick = () => show(returnTo);
 
-  // ---------- navigation ----------
-  let current = "feed";
+  // =====================================================================
+  // Navigation
+  // =====================================================================
+  let current = "home";
   const scrollPos = {};
   function show(view) {
-    scrollPos[current] = scroller.scrollTop;
+    if (current !== "reader") scrollPos[current] = scroller.scrollTop;
     current = view;
+    document.body.className = "on-" + view;
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
+    $("#read-progress").hidden = view !== "reader" || !readingId;
+    if (view !== "reader") readingId = null;
+    if (view === "home") { picked.clear(); state.genres.forEach((g) => picked.add(g)); renderHome(); }
     if (view === "library") renderLibrary();
-    if (view === "search") runSearch(); // refresh badges
-    if (view === "feed" && poems.length) {
-      // If the top card was liked/disliked from elsewhere, move on quietly.
+    if (view === "search") runSearch();
+    if (view === "feed" && state.current != null) {
       const id = state.current;
-      if (id != null && (seen.has(id) || state.dislikes[id])) { leave(topEl, "to-above"); dealNext("from-back"); }
+      if (seen.has(id) || state.dislikes[id]) { leave(topEl, "to-above"); dealNext("from-back"); }
+      else if (topEl?.dataset.id === id) {
+        // refresh "Continue · 34%" on the top card
+        const kr = topEl.querySelector(".keep-reading");
+        if (kr) kr.innerHTML = `${readMoreLabel(items.get(id))} ${ICON.arrow}`;
+      }
     }
     if (view !== "reader") scroller.scrollTop = scrollPos[view] || 0;
   }
@@ -348,21 +744,33 @@
       else show(t.dataset.view);
     })
   );
+  $("#brand").onclick = () => show("home");
+  $("#btn-genres").onclick = () => show("home");
 
-  // ---------- boot ----------
-  fetch("data/poems.json")
-    .then((r) => r.json())
-    .then((data) => {
-      poems = data;
-      byId = new Map(poems.map((p) => [p.id, p]));
-      hay = poems.map((p) => (p.t + "\n" + p.a + "\n" + p.l.join("\n")).toLowerCase());
-      startDeck();
-    })
-    .catch(() => {
-      stage.innerHTML = '<p class="empty">Couldn\'t load poems. Open the app once while online.</p>';
-    });
+  // =====================================================================
+  // Boot
+  // =====================================================================
+  async function boot() {
+    save(); // persist any migration
+    show("home");
+    try {
+      await loadMenu();
+    } catch {
+      $("#genre-groups").innerHTML = '<p class="empty">Couldn\'t reach the library.<br>Open the app once while online.</p>';
+      return;
+    }
+    renderHome();
+    // Load everything you've chosen or touched before (in the background), so
+    // Continue is instant and Library / search can find old favourites.
+    const want = new Set([...state.genres, ...Object.values(state.where)]);
+    await Promise.all([...want].filter((g) => genreInfo.has(g)).map((g) => loadGenre(g).catch(() => {})));
+    for (const it of items.values()) if (!hay.has(it.id)) indexForSearch(it);
+    renderHome();
+  }
+  boot();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 })();

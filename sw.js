@@ -1,35 +1,54 @@
-/* Cache-first service worker: everything the app needs is stored on install,
-   so it works in airplane mode. Bump VERSION whenever you change any file. */
-const VERSION = "bloomscroll-v2";
-const FILES = [
+/* Service worker.
+   - App shell (html/css/js/icons) is precached under a versioned cache.
+     Bump VERSION whenever you change any of those files.
+   - Content (data/...) lives in a separate "bloomscroll-data" cache that the
+     page fills as you pick genres, so app updates never wipe downloaded books. */
+const VERSION = "bloomscroll-shell-v3";
+const DATA_CACHE = "bloomscroll-data";
+const SHELL = [
   "./",
   "index.html",
   "styles.css",
   "app.js",
   "manifest.webmanifest",
-  "data/poems.json",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== VERSION && k !== DATA_CACHE).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  // The genre menu: always try the network first so new content shows up.
+  if (url.pathname.endsWith("/data/genres.json")) {
+    e.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
+  // Content: exact match (version query included) from the data cache.
+  if (url.pathname.includes("/data/")) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    return;
+  }
+  // App shell
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(
-      (hit) => hit || fetch(e.request).catch(() => caches.match("index.html"))
+    caches.match(req, { ignoreSearch: true }).then(
+      (hit) => hit || fetch(req).catch(() => caches.match("index.html"))
     )
   );
 });

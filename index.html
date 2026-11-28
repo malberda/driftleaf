@@ -19,20 +19,36 @@
 
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="on-home">
   <header class="topbar">
-    <h1 class="brand">bloom<span>scroll</span></h1>
+    <button id="brand" class="brand" aria-label="Choose genres">bloom<span>scroll</span></button>
     <div class="topbar-right">
+      <span id="dl-status" class="progress" hidden></span>
       <span id="progress" class="progress"></span>
+      <button id="btn-genres" class="icon-btn" aria-label="Choose genres" title="Genres">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
       <button id="btn-undo" class="icon-btn" aria-label="Undo last" title="Undo" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
       </button>
     </div>
   </header>
+  <div id="read-progress" class="read-progress" hidden><div></div></div>
 
   <main id="scroller">
-    <!-- Deck: one poem at a time -->
-    <section id="view-feed" class="view active" aria-label="Feed">
+    <!-- Home: genre picker -->
+    <section id="view-home" class="view active" aria-label="Choose genres">
+      <h2 class="home-title">What would you like to read?</h2>
+      <p class="home-sub">Pick as many as you like. Whatever you choose is saved to your phone, so it works in airplane mode.</p>
+      <div id="genre-groups"></div>
+      <div class="home-footer">
+        <p id="home-summary" class="meta"></p>
+        <button id="btn-start" class="btn big" disabled>Start reading</button>
+      </div>
+    </section>
+
+    <!-- Deck: one item at a time -->
+    <section id="view-feed" class="view" aria-label="Feed">
       <div id="stage" class="stage"></div>
       <div class="deck-actions">
         <button id="btn-dislike" class="deck-btn round dislike" aria-label="Dislike">
@@ -51,17 +67,18 @@
     <!-- Search -->
     <section id="view-search" class="view" aria-label="Search">
       <div class="searchbar">
-        <input id="search-input" type="search" placeholder="Search titles, poets, lines…"
+        <input id="search-input" type="search" placeholder="Search titles, authors, text…"
                autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       </div>
       <p id="search-meta" class="meta"></p>
       <div id="search-results"></div>
     </section>
 
-    <!-- Library: liked / disliked / history -->
+    <!-- Library -->
     <section id="view-library" class="view" aria-label="Library">
       <div class="segmented" role="tablist">
         <button class="seg active" data-seg="liked" role="tab">Liked</button>
+        <button class="seg" data-seg="reading" role="tab">Reading</button>
         <button class="seg" data-seg="disliked" role="tab">Disliked</button>
         <button class="seg" data-seg="history" role="tab">History</button>
       </div>
@@ -69,9 +86,15 @@
       <div id="library-list"></div>
     </section>
 
-    <!-- Single poem reader (from search / library) -->
-    <section id="view-reader" class="view" aria-label="Poem">
-      <button id="reader-back" class="back">← Back</button>
+    <!-- Reader: full item (poems, articles, stories) -->
+    <section id="view-reader" class="view" aria-label="Reader">
+      <div class="reader-bar">
+        <button id="reader-back" class="back">← Back</button>
+        <div class="font-ctl">
+          <button id="font-down" aria-label="Smaller text">A−</button>
+          <button id="font-up" aria-label="Larger text">A+</button>
+        </div>
+      </div>
       <div id="reader"></div>
     </section>
   </main>
@@ -90,7 +113,6 @@
       <span>Library</span>
     </button>
   </nav>
-
 
   <script src="app.js"></script>
 </body>
