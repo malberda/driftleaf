@@ -81,6 +81,41 @@
    ]
   },
   {
+   "label": "Ideas",
+   "genres": [
+    {
+     "id": "quotes-famous",
+     "label": "Famous quotes",
+     "kind": "Quote",
+     "blurb": "Bartlett's classics, Wilde, Shaw, Lincoln",
+     "type": "quote",
+     "count": 2341,
+     "bytes": 520279,
+     "v": "842cf24948"
+    },
+    {
+     "id": "quotes-maxims",
+     "label": "Maxims & aphorisms",
+     "kind": "Maxim",
+     "blurb": "Marcus Aurelius, Confucius, Laozi, Pascal…",
+     "type": "quote",
+     "count": 2725,
+     "bytes": 817132,
+     "v": "bc82df089b"
+    },
+    {
+     "id": "wiki-philosophy",
+     "label": "Philosophical ideas",
+     "kind": "Philosophy",
+     "blurb": "Thought experiments, paradoxes, schools",
+     "type": "wiki",
+     "count": 255,
+     "bytes": 408510,
+     "v": "38e721c500"
+    }
+   ]
+  },
+  {
    "label": "Knowledge · from Wikipedia",
    "genres": [
     {

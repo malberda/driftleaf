@@ -20,6 +20,11 @@ GROUPS = [
         ("stories-medium", "Novellas", "Novella", "50–100 pages"),
         ("stories-novel", "Novels", "Novel", "100+ pages, famous classics"),
     ]),
+    ("Ideas", [
+        ("quotes-famous", "Famous quotes", "Quote", "Bartlett's classics, Wilde, Shaw, Lincoln"),
+        ("quotes-maxims", "Maxims & aphorisms", "Maxim", "Marcus Aurelius, Confucius, Laozi, Pascal…"),
+        ("wiki-philosophy", "Philosophical ideas", "Philosophy", "Thought experiments, paradoxes, schools"),
+    ]),
     ("Knowledge · from Wikipedia", [
         ("wiki-battles", "Battles", "Battle", "Famous battles and sieges"),
         ("wiki-wars", "Wars", "War", "Wars, civil wars, revolutions"),

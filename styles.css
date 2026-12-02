@@ -349,3 +349,28 @@ body.on-reader main:has(#reader.paged) { overflow: hidden; }
 #reader.paged .book.turn-back { animation: turn-back .22s ease-out; }
 @keyframes turn-fwd { from { opacity: .35; transform: translateX(14px); } }
 @keyframes turn-back { from { opacity: .35; transform: translateX(-14px); } }
+
+/* ---------- quotes ---------- */
+.card-body:has(> .quote) { display: flex; flex-direction: column; justify-content: center; }
+.quote {
+  margin: 0; font-family: var(--serif); font-size: 25px; line-height: 1.38; letter-spacing: -0.005em;
+  white-space: pre-line; text-wrap: pretty;
+}
+.quote::before { content: "“"; display: block; font-size: 64px; line-height: .8; color: var(--accent); opacity: .55; }
+.quote.long { font-size: 20px; }
+#reader .quote { font-size: calc(var(--read-size) * 1.35); }
+.quote-by { margin: 22px 0 0; font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--accent); }
+.quote-by a { color: inherit; text-decoration: none; }
+.quote-src { margin: 4px 0 0 14px; color: var(--muted); font-size: 13px; }
+.source a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- about & credits ---------- */
+body.on-about .tabbar, body.on-about #progress, body.on-about #btn-undo { display: none; }
+.home-about { text-align: center; margin: 26px 0 0; }
+.home-about button { color: var(--muted); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+.about { line-height: 1.55; }
+.about h2 { font-family: var(--serif); font-size: 28px; margin: 4px 0 8px; }
+.about h3 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 28px 0 8px; }
+.about dt { font-family: var(--serif); font-weight: 600; font-size: 17px; margin-top: 16px; }
+.about dd { margin: 4px 0 0; color: var(--ink, inherit); font-size: 15px; }
+.about a { color: var(--accent); }

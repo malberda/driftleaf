@@ -168,7 +168,7 @@
   }
 
   function indexForSearch(it) {
-    let body = it.type === "poem" ? it.l.join("\n") : it.type === "story" ? it.x : (it.d || "") + "\n" + it.x;
+    let body = it.type === "poem" ? it.l.join("\n") : it.type === "story" ? it.x : (it.d || it.s || "") + "\n" + it.x;
     hay.set(it.id, (it.t + "\n" + (it.a || "") + "\n" + body).toLowerCase());
   }
 
@@ -241,11 +241,19 @@
     if (it.type === "story") {
       return '<div class="preview clipped prose">' + proseHTML(it.x) + "</div>";
     }
-    // wiki
+    if (it.type === "quote") {
+      return `<blockquote class="quote${it.x.length > 260 ? " long" : ""}">${esc(it.x)}</blockquote>` +
+        `<p class="quote-by">— <a class="author-link" href="#">${esc(it.a)}</a></p>` +
+        (it.s ? `<p class="quote-src">${esc(it.s)}</p>` : "");
+    }
+    // wiki: CC BY-SA asks for the source, the licence, and a note that we changed it.
     const text = full ? it.x : wikiLead(it);
     return '<div class="prose">' + proseHTML(text) + "</div>" +
-      `<span class="source">From <a href="${wikiURL(it)}" target="_blank" rel="noopener">Wikipedia</a> · CC BY-SA 4.0</span>`;
+      `<span class="source">Adapted from <a href="${wikiURL(it)}" target="_blank" rel="noopener">Wikipedia</a> · ` +
+      `<a href="${LICENCE}" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>`;
   }
+
+  const LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/";
 
   function readMoreLabel(it) {
     const p = state.pos[it.id];
@@ -264,9 +272,10 @@
     el.innerHTML =
       '<div class="card-body">' +
         `<p class="kind"><span>${esc(kindOf(it))}</span>${meta ? `<span class="km">${meta}</span>` : ""}</p>` +
-        "<h2>" + esc(it.t) + "</h2>" +
+        (it.type === "quote" ? "" : "<h2>" + esc(it.t) + "</h2>") +
         (it.type === "wiki"
           ? (it.d ? `<p class="desc">${esc(it.d)}</p>` : "")
+          : it.type === "quote" ? ""
           : `<p class="author"><a class="author-link" href="#">${esc(it.a)}</a></p>`) +
         bodyHTML(it, full) +
         (!full && hasMore(it) ? `<button class="keep-reading">${readMoreLabel(it)} ${ICON.arrow}</button>` : "") +
@@ -556,7 +565,7 @@
     meta.textContent = hits.length.toLocaleString() + (hits.length === 1 ? " result" : " results") +
       (hits.length > 150 ? " · showing 150" : "");
     const frag = document.createDocumentFragment();
-    for (const [, it] of hits.slice(0, 150)) frag.appendChild(rowEl(it, snippetFor(it, terms)));
+    for (const [, it] of hits.slice(0, 150)) frag.appendChild(rowEl(it, it.type === "quote" ? "" : snippetFor(it, terms)));
     out.appendChild(frag);
   }
   function snippetFor(it, terms) {
@@ -618,7 +627,7 @@
       return;
     }
     const frag = document.createDocumentFragment();
-    for (const it of list2) frag.appendChild(rowEl(it, firstLine(it)));
+    for (const it of list2) frag.appendChild(rowEl(it, it.type === "quote" ? "" : firstLine(it)));
     list.appendChild(frag);
   }
   document.querySelectorAll(".seg").forEach((b) =>
@@ -856,6 +865,8 @@
   }, { passive: true });
 
   $("#reader-back").onclick = () => show(returnTo);
+  $("#btn-about").onclick = () => show("about");
+  $("#about-back").onclick = () => show("home");
 
   // =====================================================================
   // Navigation

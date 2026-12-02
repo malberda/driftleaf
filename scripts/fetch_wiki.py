@@ -43,12 +43,49 @@ POLITICS_EXTRA = [
     "Political spectrum", "Left-wing politics", "Right-wing politics", "Centrism",
 ]
 
+PHILOSOPHY_EXTRA = [
+    "Allegory of the cave", "Ship of Theseus", "Trolley problem", "Zeno's paradoxes", "Liar paradox",
+    "Sorites paradox", "Occam's razor", "Categorical imperative", "Veil of ignorance", "Brain in a vat",
+    "Cogito, ergo sum", "Evil demon", "Chinese room", "Mary's room", "Philosophical zombie",
+    "Experience machine", "Problem of evil", "Pascal's wager", "Buridan's ass", "Euthyphro dilemma",
+    "Is–ought problem", "Problem of induction", "Gettier problem", "Problem of other minds",
+    "Mind–body problem", "Hard problem of consciousness", "Free will", "Determinism", "Solipsism",
+    "Tabula rasa", "Social contract", "State of nature", "Leviathan (Hobbes book)", "Golden mean (philosophy)",
+    "Eudaimonia", "Stoicism", "Epicureanism", "Cynicism (philosophy)", "Skepticism", "Existentialism",
+    "Absurdism", "Nihilism", "Utilitarianism", "Deontology", "Virtue ethics", "Hedonism", "Pragmatism",
+    "Empiricism", "Rationalism", "Idealism", "Materialism", "Dualism (philosophy of mind)", "Platonic realism",
+    "Theory of forms", "Dialectic", "Socratic method", "Socratic paradox", "Ad hominem", "Straw man",
+    "Slippery slope", "Begging the question", "Hanlon's razor", "Hume's fork", "Newcomb's paradox",
+    "Prisoner's dilemma", "Tragedy of the commons", "Original position", "Will to power", "Übermensch",
+    "Eternal return", "Master–slave morality", "Bad faith (existentialism)", "Being and Nothingness",
+    "Dasein", "Phenomenology (philosophy)", "Ontological argument", "Cosmological argument",
+    "Teleological argument", "Five Ways (Aquinas)", "Memento mori", "Amor fati", "Ataraxia", "Apatheia",
+    "Wu wei", "Yin and yang", "Tao", "Dharma", "Karma", "Nirvana", "Anattā", "Four Noble Truths",
+    "Ren (Confucianism)", "Golden Rule", "Sophism", "Theseus's paradox", "Paradox of tolerance",
+    "Paradox of the heap", "Twin Earth thought experiment", "Swampman", "Simulation hypothesis",
+    "Roko's basilisk", "Infinite monkey theorem", "Russell's teapot", "Burden of proof (philosophy)",
+    "Falsifiability", "Paradigm shift", "Philosophy of science", "Epistemology", "Metaphysics", "Ethics",
+    "Aesthetics", "Logic", "Existence precedes essence", "The Myth of Sisyphus", "Panopticon",
+    "Banality of evil", "Hegelian dialectic", "Historical materialism", "Alienation (Marxism)",
+    "Ship of Neurath", "Ockham's razor", "Moral relativism", "Moral luck", "Personal identity",
+    "Problem of universals", "Grandfather paradox", "Fermi paradox", "Omnipotence paradox",
+]
+
 GENRES = {
     "wiki-battles": dict(classes=["Q178561", "Q188055"], limit=400),
     "wiki-wars": dict(classes=["Q198", "Q8465", "Q103495", "Q1006311"], limit=300),
     "wiki-figures": dict(classes=["Q5"], limit=800, min_links=60,
                          filter="?item wdt:P570 ?d. FILTER(YEAR(?d) < 1960)"),
     "wiki-politics": dict(classes=["Q12909644", "Q1307214"], limit=220, extra=POLITICS_EXTRA),
+    # philosophical concept / theory / problem / movement, thought experiment, paradox
+    "wiki-philosophy": dict(classes=["Q33104279", "Q5389993", "Q28109781", "Q2915955", "Q147027", "Q483372"],
+                            limit=200, extra=PHILOSOPHY_EXTRA, exclude={
+                                "Naturism", "Falun Gong", "Constructivism (art)", "Dyson sphere", "Gray goo",
+                                "Veblen good", "Enthusiasm", "World", "Randomness", "Preference", "Elegance",
+                                "Faint young Sun paradox", "Missing square puzzle", "Cyberfeminism",
+                                "Black hole information paradox", "Twin paradox", "Coastline paradox",
+                                "Buttered cat paradox", "Psyche (psychology)", "Empathy", "Ignorance",
+                                "Fundamentalism", "Intergenerational equity", "Critical race theory"}),
     "wiki-places": dict(classes=["Q6256", "Q3624078", "Q35657", "Q1549591", "Q3024240"], limit=700,
                         history=True),
 }
@@ -118,6 +155,7 @@ def build(genre, cfg):
     print(f"== {genre}")
     titles = wikidata_titles(cfg)
     titles += [t for t in cfg.get("extra", []) if t not in titles]
+    titles = [t for t in titles if t not in cfg.get("exclude", ())]
     print(f"   {len(titles)} titles from Wikidata")
 
     items, seen = [], set()

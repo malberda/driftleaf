@@ -1,11 +1,12 @@
 # Driftleaf
 
-An offline-first reading deck: poems, stories and bite-size history, one at a time. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
+An offline-first reading deck: poems, stories, quotes and bite-size history, one at a time. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
 
 ## Features
 - **Genre picker** on launch. Only the genres you pick are downloaded, and each one is saved for offline use.
   - Poetry: short poems, sonnets, lyric poems, narrative poems (PoetryDB)
   - Stories: short stories (<50 pages), novellas (50–100), novels (100+) (Project Gutenberg)
+  - Ideas: famous quotes (Bartlett's *Familiar Quotations*, Wilde, Shaw, Lincoln), maxims & aphorisms (Marcus Aurelius, Epictetus, Confucius, Laozi, La Rochefoucauld, Pascal, Goethe, Chamfort, Nietzsche), philosophical ideas (Wikipedia)
   - Knowledge: battles, wars, historical figures, political concepts, places (Wikipedia)
 - **Deck**: ✕ Dislike (flies left) · Next (slides up) · ♥ Like (flies right), with undo in the top bar.
   Anything you've acted on never comes back; the top bar shows how many are left.
@@ -13,6 +14,7 @@ An offline-first reading deck: poems, stories and bite-size history, one at a ti
 - Genres and authors you like show up more often.
 - **Search** across all downloaded genres. Tap an author's name to see all their work.
 - **Library**: Liked · Reading (in-progress stories) · Disliked · History.
+- **About & credits** screen (link at the bottom of the genre picker).
 - Keyboard on desktop: ← dislike, → like, ↓/space next, Enter keep reading, u undo.
 
 ## Run locally
@@ -40,11 +42,14 @@ The site goes live at `https://<you>.github.io/driftleaf/`.
 |---|---|---|
 | `scripts/fetch_poems.py` | PoetryDB | `data/poetry-*.json` (poem ids stay stable across runs) |
 | `scripts/fetch_stories.py` | Gutenberg catalog + Wikidata (fame ranking), texts from the gutenberg.pglaf.org mirror | `data/stories-*.json`, `data/texts/*.txt` |
+| `scripts/fetch_quotes.py` | Gutenberg books of sayings + Bartlett's *Familiar Quotations*, split into single quotes | `data/quotes-*.json` |
 | `scripts/fetch_wiki.py [genre…]` | Wikidata (pick the most notable items) + Wikipedia (lead section; History section for places) | `data/wiki-*.json` |
 | `scripts/build_index.py` | the files above | `data/genres.json` (genre picker menu) |
 | `scripts/make_icons.py` | | `icons/*.png` |
 
-To add a genre: write its `data/<id>.json` (`{"type": "poem"|"story"|"wiki", "items": [...]}`), add it to `GROUPS` in `build_index.py`, and run that script.
+To add a genre: write its `data/<id>.json` (`{"type": "poem"|"story"|"wiki"|"quote", "items": [...]}`), add it to `GROUPS` in `build_index.py`, and run that script.
 
 ## Licences
-Poems and Gutenberg texts are public domain in the US. Wikipedia text is CC BY-SA 4.0; every card links to its source article.
+- **Poems, stories, quotes**: public domain in the US.
+- **`data/wiki-*.json`**: adapted from Wikipedia (shortened to each article's introduction) and therefore licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as the licence's share-alike term requires. Every card credits and links its source article and the licence; the in-app About & credits screen lists the changes made.
+- **Wikidata** (used only to rank items): CC0.
