@@ -154,7 +154,8 @@
             }
             done++;
             status.hidden = false;
-            status.textContent = `Saving ${info.label.toLowerCase()} ${Math.round((100 * done) / list.length)}%`;
+            status.textContent = `Saving ${Math.round((100 * done) / list.length)}%`;
+            status.title = `Saving ${info.label.toLowerCase()} for offline use`;
           }
         };
         await Promise.all([worker(), worker(), worker(), worker()]);

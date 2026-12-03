@@ -9,6 +9,7 @@
      "kind": "Short poem",
      "blurb": "16 lines or fewer",
      "type": "poem",
+     "assets": false,
      "count": 774,
      "bytes": 348951,
      "v": "d3876d35d3"
@@ -19,6 +20,7 @@
      "kind": "Sonnet",
      "blurb": "Fourteen lines of feeling",
      "type": "poem",
+     "assets": false,
      "count": 436,
      "bytes": 327925,
      "v": "3e7f7b8bce"
@@ -29,6 +31,7 @@
      "kind": "Poem",
      "blurb": "Medium-length poems",
      "type": "poem",
+     "assets": false,
      "count": 986,
      "bytes": 1489397,
      "v": "0bfbccdf50"
@@ -39,6 +42,7 @@
      "kind": "Narrative poem",
      "blurb": "Long-form, story-telling verse",
      "type": "poem",
+     "assets": false,
      "count": 362,
      "bytes": 5230142,
      "v": "367f43f4b8"
@@ -54,6 +58,7 @@
      "kind": "Short story",
      "blurb": "Under 50 pages",
      "type": "story",
+     "assets": true,
      "count": 120,
      "bytes": 4287627,
      "v": "a2fc2b21a4"
@@ -64,6 +69,7 @@
      "kind": "Novella",
      "blurb": "50–100 pages",
      "type": "story",
+     "assets": true,
      "count": 70,
      "bytes": 7281889,
      "v": "84b4a873db"
@@ -74,6 +80,7 @@
      "kind": "Novel",
      "blurb": "100+ pages, famous classics",
      "type": "story",
+     "assets": true,
      "count": 60,
      "bytes": 33908825,
      "v": "00d5eea35a"
@@ -89,6 +96,7 @@
      "kind": "Quote",
      "blurb": "Vonnegut, Camus, Mary Oliver, Sagan, Baldwin…",
      "type": "quote",
+     "assets": false,
      "count": 4838,
      "bytes": 2132048,
      "v": "18666a7dc9"
@@ -99,6 +107,7 @@
      "kind": "Quote",
      "blurb": "Bartlett's classics, Wilde, Shaw, Lincoln",
      "type": "quote",
+     "assets": false,
      "count": 2341,
      "bytes": 520279,
      "v": "842cf24948"
@@ -109,6 +118,7 @@
      "kind": "Maxim",
      "blurb": "Marcus Aurelius, Confucius, Laozi, Pascal…",
      "type": "quote",
+     "assets": false,
      "count": 2725,
      "bytes": 817132,
      "v": "bc82df089b"
@@ -119,6 +129,7 @@
      "kind": "Philosophy",
      "blurb": "Thought experiments, paradoxes, schools",
      "type": "wiki",
+     "assets": false,
      "count": 255,
      "bytes": 408510,
      "v": "38e721c500"
@@ -134,6 +145,7 @@
      "kind": "Constellation",
      "blurb": "All 88, each with its star chart",
      "type": "wiki",
+     "assets": false,
      "count": 88,
      "bytes": 299611,
      "v": "45456c31d0"
@@ -144,6 +156,7 @@
      "kind": "Star",
      "blurb": "The brightest named stars, and where to find them",
      "type": "wiki",
+     "assets": false,
      "count": 96,
      "bytes": 341781,
      "v": "509f9b7ac9"
@@ -154,9 +167,146 @@
      "kind": "Deep-sky object",
      "blurb": "Nebulae, star clusters and galaxies (Messier list)",
      "type": "wiki",
+     "assets": false,
      "count": 110,
      "bytes": 380612,
      "v": "241791095d"
+    }
+   ]
+  },
+  {
+   "label": "Life · Fungi",
+   "genres": [
+    {
+     "id": "life-fungi",
+     "label": "Fungi",
+     "kind": "Fungus",
+     "blurb": "Mushrooms, moulds, yeasts and lichens",
+     "type": "wiki",
+     "assets": true,
+     "count": 150,
+     "bytes": 6034617,
+     "v": "bd7efdc10f"
+    }
+   ]
+  },
+  {
+   "label": "Life · Flora",
+   "genres": [
+    {
+     "id": "life-trees",
+     "label": "Trees",
+     "kind": "Tree",
+     "blurb": "Oaks, palms, conifers and more",
+     "type": "wiki",
+     "assets": true,
+     "count": 251,
+     "bytes": 12440105,
+     "v": "7be7493a68"
+    },
+    {
+     "id": "life-flowers",
+     "label": "Flowering plants",
+     "kind": "Plant",
+     "blurb": "Flowers, herbs and the crops we eat",
+     "type": "wiki",
+     "assets": true,
+     "count": 307,
+     "bytes": 11289495,
+     "v": "bc7d8a15a5"
+    },
+    {
+     "id": "life-plants-other",
+     "label": "Ferns, mosses & cacti",
+     "kind": "Plant",
+     "blurb": "Mosses, ferns, cycads, ginkgo, cacti",
+     "type": "wiki",
+     "assets": true,
+     "count": 52,
+     "bytes": 2734287,
+     "v": "9fa3ab7f2f"
+    }
+   ]
+  },
+  {
+   "label": "Life · Fauna",
+   "genres": [
+    {
+     "id": "life-mammals",
+     "label": "Mammals",
+     "kind": "Mammal",
+     "blurb": "From shrews to blue whales",
+     "type": "wiki",
+     "assets": true,
+     "count": 300,
+     "bytes": 11198521,
+     "v": "58d968784a"
+    },
+    {
+     "id": "life-birds",
+     "label": "Birds",
+     "kind": "Bird",
+     "blurb": "Songbirds, raptors, seabirds",
+     "type": "wiki",
+     "assets": true,
+     "count": 300,
+     "bytes": 8365282,
+     "v": "be2c0e2d89"
+    },
+    {
+     "id": "life-herps",
+     "label": "Reptiles & amphibians",
+     "kind": "Reptile or amphibian",
+     "blurb": "Snakes, lizards, turtles, frogs",
+     "type": "wiki",
+     "assets": true,
+     "count": 157,
+     "bytes": 6049042,
+     "v": "a4391b0c6a"
+    },
+    {
+     "id": "life-fish",
+     "label": "Fish",
+     "kind": "Fish",
+     "blurb": "Bony fish, sharks and rays",
+     "type": "wiki",
+     "assets": true,
+     "count": 250,
+     "bytes": 5938798,
+     "v": "a2cf7a00b9"
+    },
+    {
+     "id": "life-insects",
+     "label": "Insects & spiders",
+     "kind": "Insect or arachnid",
+     "blurb": "Beetles, butterflies, bees, spiders",
+     "type": "wiki",
+     "assets": true,
+     "count": 234,
+     "bytes": 6089644,
+     "v": "638eff7c93"
+    },
+    {
+     "id": "life-sea",
+     "label": "Sea life & molluscs",
+     "kind": "Invertebrate",
+     "blurb": "Octopus, jellyfish, corals, crabs, snails",
+     "type": "wiki",
+     "assets": true,
+     "count": 236,
+     "bytes": 7401707,
+     "v": "fd5442b741"
+    },
+    {
+     "id": "life-prehistoric",
+     "label": "Prehistoric life",
+     "kind": "Prehistoric life",
+     "blurb": "Dinosaurs, pterosaurs, mammoths, early humans",
+     "type": "wiki",
+     "assets": true,
+     "count": 249,
+     "bytes": 6774662,
+     "v": "5e5e2d8d4f"
     }
    ]
   },
@@ -169,6 +319,7 @@
      "kind": "Battle",
      "blurb": "Famous battles and sieges",
      "type": "wiki",
+     "assets": false,
      "count": 399,
      "bytes": 676081,
      "v": "7683031043"
@@ -179,6 +330,7 @@
      "kind": "War",
      "blurb": "Wars, civil wars, revolutions",
      "type": "wiki",
+     "assets": false,
      "count": 297,
      "bytes": 705807,
      "v": "4ba99453ac"
@@ -189,6 +341,7 @@
      "kind": "Historical figure",
      "blurb": "Notable people of the past",
      "type": "wiki",
+     "assets": false,
      "count": 794,
      "bytes": 1649607,
      "v": "ea14a0ea90"
@@ -199,6 +352,7 @@
      "kind": "Political concept",
      "blurb": "Ideologies, systems and ideas",
      "type": "wiki",
+     "assets": false,
      "count": 288,
      "bytes": 548862,
      "v": "19bbce8284"
@@ -209,6 +363,7 @@
      "kind": "Place",
      "blurb": "Countries, states and cities, with their history",
      "type": "wiki",
+     "assets": false,
      "count": 700,
      "bytes": 2567116,
      "v": "9874fde911"

@@ -149,6 +149,16 @@ def scientific_names(qids):
     return out
 SKIP_TITLES = {"Human"}
 TREE = re.compile(r"\b(tree|trees|conifer|palm)\b", re.I)
+NOT_TREE = re.compile(r"\b(herb|herbs|herbaceous|vegetable|vine|vines|climber|climbing|epiphyt\w*|grass|grasses|"
+                      r"orchids?|annual|perennial plant|cabbage|bromeliad)\b", re.I)
+
+
+def reads_as_tree(description, lead):
+    """Mentions trees, and isn't an orchid / vine / herb that merely grows on or near one."""
+    first = re.split(r"(?<=[.!?])\s", lead, maxsplit=1)[0]
+    if not TREE.search(description + " " + lead[:400]) or re.search(r"\bcact(us|i)\b", description + lead[:400], re.I):
+        return False
+    return not (NOT_TREE.search(description + " " + first) and not TREE.search(description + " " + first))
 
 
 def species(cfg):
@@ -240,7 +250,7 @@ def credits(files):
                 artist = artist[:57].rsplit(" ", 1)[0] + "…"
             lic = md.get("LicenseShortName", {}).get("value", "")
             name = norm.get(p["title"], p["title"])[5:]
-            out[name.replace(" ", "_")] = (artist or "Unknown author", lic or "see file page",
+            out[name.replace(" ", "_")] = (artist or "Wikimedia Commons", lic or "see file page",
                                            ii.get("descriptionurl", ""))
         time.sleep(2.0)
     return out
@@ -298,8 +308,7 @@ def build(genre, cfg, used):
             continue
         text = (p.get("description", "") + " " + " ".join(lead)[:400])
         if cfg.get("want"):
-            is_tree = bool(TREE.search(text)) and not re.search(r"\bcact(us|i)\b", text, re.I)
-            if (cfg["want"] == "tree") != is_tree:
+            if (cfg["want"] == "tree") != reads_as_tree(p.get("description", ""), " ".join(lead)):
                 continue
         p["lead"] = lead
         keep.append(p)
@@ -315,7 +324,7 @@ def build(genre, cfg, used):
         f = photo(p["pageid"], p["thumbnail"]["source"])
         if not f:
             continue
-        who, lic, page = cred.get(p["pageimage"].replace(" ", "_"), ("Unknown author", "see file page", ""))
+        who, lic, page = cred.get(p["pageimage"].replace(" ", "_"), ("Wikimedia Commons", "see file page", ""))
         used.add(p["pageid"])
         used.add(p["title"])
         items.append({
