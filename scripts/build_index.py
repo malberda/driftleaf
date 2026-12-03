@@ -21,9 +21,32 @@ GROUPS = [
         ("stories-novel", "Novels", "Novel", "100+ pages, famous classics"),
     ]),
     ("Ideas", [
+        ("quotes-life", "Life philosophy", "Quote", "Vonnegut, Camus, Mary Oliver, Sagan, Baldwin…"),
         ("quotes-famous", "Famous quotes", "Quote", "Bartlett's classics, Wilde, Shaw, Lincoln"),
         ("quotes-maxims", "Maxims & aphorisms", "Maxim", "Marcus Aurelius, Confucius, Laozi, Pascal…"),
         ("wiki-philosophy", "Philosophical ideas", "Philosophy", "Thought experiments, paradoxes, schools"),
+    ]),
+    ("Night sky", [
+        ("sky-constellations", "Constellations", "Constellation", "All 88, each with its star chart"),
+        ("sky-stars", "Bright stars", "Star", "The brightest named stars, and where to find them"),
+        ("sky-deep", "Deep sky", "Deep-sky object", "Nebulae, star clusters and galaxies (Messier list)"),
+    ]),
+    ("Life · Fungi", [
+        ("life-fungi", "Fungi", "Fungus", "Mushrooms, moulds, yeasts and lichens"),
+    ]),
+    ("Life · Flora", [
+        ("life-trees", "Trees", "Tree", "Oaks, palms, conifers and more"),
+        ("life-flowers", "Flowering plants", "Plant", "Flowers, herbs and the crops we eat"),
+        ("life-plants-other", "Ferns, mosses & cacti", "Plant", "Mosses, ferns, cycads, ginkgo, cacti"),
+    ]),
+    ("Life · Fauna", [
+        ("life-mammals", "Mammals", "Mammal", "From shrews to blue whales"),
+        ("life-birds", "Birds", "Bird", "Songbirds, raptors, seabirds"),
+        ("life-herps", "Reptiles & amphibians", "Reptile or amphibian", "Snakes, lizards, turtles, frogs"),
+        ("life-fish", "Fish", "Fish", "Bony fish, sharks and rays"),
+        ("life-insects", "Insects & spiders", "Insect or arachnid", "Beetles, butterflies, bees, spiders"),
+        ("life-sea", "Sea life & molluscs", "Invertebrate", "Octopus, jellyfish, corals, crabs, snails"),
+        ("life-prehistoric", "Prehistoric life", "Prehistoric life", "Dinosaurs, pterosaurs, mammoths, early humans"),
     ]),
     ("Knowledge · from Wikipedia", [
         ("wiki-battles", "Battles", "Battle", "Famous battles and sieges"),
@@ -47,9 +70,12 @@ def main():
             raw = f.read_bytes()
             doc = json.loads(raw)
             size = len(raw)
+            assets = doc["type"] == "story" or any("img" in it for it in doc["items"])
             if doc["type"] == "story":
                 size += sum((DATA / "texts" / f"{it['id']}.txt").stat().st_size for it in doc["items"])
+            size += sum((DATA / it["img"]).stat().st_size for it in doc["items"] if "img" in it)
             out.append({"id": gid, "label": name, "kind": kind, "blurb": blurb, "type": doc["type"],
+                        "assets": assets,
                         "count": len(doc["items"]), "bytes": size,
                         "v": hashlib.sha1(raw).hexdigest()[:10]})
             print(f"{gid:18} {len(doc['items']):>5} items  {size / 1e6:6.1f} MB")

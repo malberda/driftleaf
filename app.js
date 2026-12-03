@@ -119,7 +119,7 @@
       items.set(it.id, it);
     }
     loaded.set(gid, doc.items);
-    if (doc.type !== "story") markOffline(gid);
+    if (!info.assets) markOffline(gid); // genres with texts / photos are marked once those are saved
   }
 
   function markOffline(gid) {
@@ -128,8 +128,10 @@
   }
 
   function textURL(it) { return `data/texts/${it.id}.txt`; }
+  // The extra file an item needs offline: a story's text or a species photo.
+  function assetURL(it) { return it.type === "story" ? textURL(it) : it.img ? "data/" + it.img : null; }
 
-  // Save every story text of the selected story genres in the background.
+  // Save every story text / photo of the selected genres in the background.
   let prefetching = false;
   async function prefetchTexts() {
     if (prefetching || !hasCache) return;
@@ -139,14 +141,14 @@
       const c = await caches.open(DATA_CACHE);
       for (const gid of state.genres) {
         const info = genreInfo.get(gid);
-        if (!info || info.type !== "story" || state.offline[gid] === info.v) continue;
-        const list = loaded.get(gid) || [];
+        if (!info || !info.assets || state.offline[gid] === info.v) continue;
+        const list = (loaded.get(gid) || []).filter(assetURL);
         let done = 0;
         const queue = [...list];
         const worker = async () => {
           while (queue.length) {
             const it = queue.shift();
-            const url = textURL(it);
+            const url = assetURL(it);
             if (!(await caches.match(url))) {
               try { const r = await fetch(url); if (r.ok) await c.put(url, r); } catch {}
             }
@@ -157,7 +159,7 @@
         };
         await Promise.all([worker(), worker(), worker(), worker()]);
         // Only mark offline if everything really made it into the cache.
-        const missing = (await Promise.all(list.map((it) => c.match(textURL(it))))).filter((x) => !x).length;
+        const missing = (await Promise.all(list.map((it) => caches.match(assetURL(it))))).filter((x) => !x).length;
         if (!missing) markOffline(gid);
         renderHome();
       }
@@ -192,7 +194,8 @@
     const h = m / 60;
     return `${h < 10 ? h.toFixed(1).replace(/\.0$/, "") : Math.round(h)} h`;
   }
-  const wikiURL = (it) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(it.t.replace(/ /g, "_"));
+  // by page id, so display titles can differ from article titles ("Orion" vs "Orion (constellation)")
+  const wikiURL = (it) => "https://en.wikipedia.org/?curid=" + it.id.slice(1);
 
   function poemHTML(lines) {
     const stanzas = [[]];
@@ -228,7 +231,7 @@
   function metaLine(it) {
     if (it.type === "story") return `${pages(it.w)} pages · ${readTime(it.w)}`;
     if (it.type === "poem") { const n = nonBlank(it.l); return n > 20 ? `${n} lines` : ""; }
-    return "";
+    return it.m ? esc(it.m) : "";
   }
 
   function bodyHTML(it, full) {
@@ -242,13 +245,24 @@
       return '<div class="preview clipped prose">' + proseHTML(it.x) + "</div>";
     }
     if (it.type === "quote") {
-      return `<blockquote class="quote${it.x.length > 260 ? " long" : ""}">${esc(it.x)}</blockquote>` +
+      // "[When Vonnegut tells his wife ...] Oh, she says ..." -> context set apart
+      const m = it.x.match(/^\[([^\]]{3,200})\]\s*/);
+      const text = m ? it.x.slice(m[0].length) : it.x;
+      const size = it.x.length > 650 ? " longer" : it.x.length > 260 ? " long" : "";
+      return (m ? `<p class="quote-ctx">${esc(m[1])}</p>` : "") +
+        `<blockquote class="quote${size}">${esc(text)}</blockquote>` +
         `<p class="quote-by">— <a class="author-link" href="#">${esc(it.a)}</a></p>` +
-        (it.s ? `<p class="quote-src">${esc(it.s)}</p>` : "");
+        (it.s ? `<p class="quote-src">${esc(it.s)}</p>` : "") +
+        (it.u ? `<span class="source">Via <a href="https://en.wikiquote.org/wiki/${encodeURIComponent(it.u.replace(/ /g, "_"))}" ` +
+          `target="_blank" rel="noopener">Wikiquote</a> · <a href="${LICENCE}" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>` : "");
     }
     // wiki: CC BY-SA asks for the source, the licence, and a note that we changed it.
     const text = full ? it.x : wikiLead(it);
-    return '<div class="prose">' + proseHTML(text) + "</div>" +
+    return (it.svg ? `<figure class="chart">${it.svg}</figure>` : "") +
+      (it.img ? `<figure class="photo"><img src="data/${it.img}" alt="${esc(it.t)}" loading="lazy" decoding="async">` +
+        `<figcaption>Photo: <a href="${esc(it.iu || "#")}" target="_blank" rel="noopener">${esc(it.ia || "Wikimedia Commons")}</a>` +
+        ` · ${esc(it.il || "")}</figcaption></figure>` : "") +
+      '<div class="prose">' + proseHTML(text) + "</div>" +
       `<span class="source">Adapted from <a href="${wikiURL(it)}" target="_blank" rel="noopener">Wikipedia</a> · ` +
       `<a href="${LICENCE}" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>`;
   }

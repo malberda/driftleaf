@@ -6,7 +6,9 @@ An offline-first reading deck: poems, stories, quotes and bite-size history, one
 - **Genre picker** on launch. Only the genres you pick are downloaded, and each one is saved for offline use.
   - Poetry: short poems, sonnets, lyric poems, narrative poems (PoetryDB)
   - Stories: short stories (<50 pages), novellas (50–100), novels (100+) (Project Gutenberg)
-  - Ideas: famous quotes (Bartlett's *Familiar Quotations*, Wilde, Shaw, Lincoln), maxims & aphorisms (Marcus Aurelius, Epictetus, Confucius, Laozi, La Rochefoucauld, Pascal, Goethe, Chamfort, Nietzsche), philosophical ideas (Wikipedia)
+  - Ideas: life philosophy (modern writers and thinkers, from Wikiquote), famous quotes (Bartlett's *Familiar Quotations*, Wilde, Shaw, Lincoln), maxims & aphorisms (Marcus Aurelius, Epictetus, Confucius, Laozi, La Rochefoucauld, Pascal, Goethe, Chamfort, Nietzsche), philosophical ideas (Wikipedia)
+  - Life: fungi · trees, flowering plants, ferns/mosses/cacti · mammals, birds, reptiles & amphibians, fish, insects & spiders, sea life — Wikipedia leads with a Wikimedia Commons photo each
+  - Night sky: constellations, bright stars, deep-sky objects, each with a star chart drawn from real star positions
   - Knowledge: battles, wars, historical figures, political concepts, places (Wikipedia)
 - **Deck**: ✕ Dislike (flies left) · Next (slides up) · ♥ Like (flies right), with undo in the top bar.
   Anything you've acted on never comes back; the top bar shows how many are left.
@@ -43,6 +45,9 @@ The site goes live at `https://<you>.github.io/driftleaf/`.
 | `scripts/fetch_poems.py` | PoetryDB | `data/poetry-*.json` (poem ids stay stable across runs) |
 | `scripts/fetch_stories.py` | Gutenberg catalog + Wikidata (fame ranking), texts from the gutenberg.pglaf.org mirror | `data/stories-*.json`, `data/texts/*.txt` |
 | `scripts/fetch_quotes.py` | Gutenberg books of sayings + Bartlett's *Familiar Quotations*, split into single quotes | `data/quotes-*.json` |
+| `scripts/fetch_wikiquote.py` | Wikiquote pages for ~150 hand-picked authors (sourced sections only; bolded highlights preferred) | `data/quotes-life.json` |
+| `scripts/fetch_life.py [genre…]` | Wikidata (best-known species per group) + Wikipedia leads + Commons photos & credits; photos saved as 500 px WebP (needs Pillow) | `data/life-*.json`, `data/img/*.webp` |
+| `scripts/fetch_sky.py` | d3-celestial star data (Hipparcos) + Wikipedia leads; draws each chart as inline SVG | `data/sky-*.json` |
 | `scripts/fetch_wiki.py [genre…]` | Wikidata (pick the most notable items) + Wikipedia (lead section; History section for places) | `data/wiki-*.json` |
 | `scripts/build_index.py` | the files above | `data/genres.json` (genre picker menu) |
 | `scripts/make_icons.py` | | `icons/*.png` |
@@ -52,4 +57,7 @@ To add a genre: write its `data/<id>.json` (`{"type": "poem"|"story"|"wiki"|"quo
 ## Licences
 - **Poems, stories, quotes**: public domain in the US.
 - **`data/wiki-*.json`**: adapted from Wikipedia (shortened to each article's introduction) and therefore licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as the licence's share-alike term requires. Every card credits and links its source article and the licence; the in-app About & credits screen lists the changes made.
+- **`data/quotes-life.json`**: compiled from Wikiquote (CC BY-SA 4.0); the quotations themselves are often still in copyright and are reproduced as short, attributed excerpts.
+- **Species photos** (`data/img/`): from Wikimedia Commons, each under its own free licence; author, licence and a link to the file are stored with the item and shown under the photo.
+- **Star charts**: drawn from [d3-celestial](https://github.com/ofrohn/d3-celestial) data, © 2015 Olaf Frohn, BSD 3-clause (licence notice reproduced in the app's About screen).
 - **Wikidata** (used only to rank items): CC0.

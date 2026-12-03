@@ -12,6 +12,7 @@ link on every card, which is what the licence asks for.
 """
 import json
 import re
+import socket
 import sys
 import time
 import urllib.error
@@ -91,24 +92,52 @@ GENRES = {
 }
 
 
-def http_json(url, params=None, accept=None):
+def http_json(url, params=None, accept=None, tries=7):
+    """GET JSON. `tries` counts real failures (server errors, timeouts).
+
+    Rate limiting (429) and a lost internet connection don't use up tries:
+    the first waits as long as the server asks, the second re-checks every
+    minute for up to 30 minutes.
+    """
     if params:
         url += "?" + urllib.parse.urlencode(params)
     headers = dict(UA)
     if accept:
         headers["Accept"] = accept
-    for attempt in range(7):
+    failures = outage = limited = 0
+    while failures < tries:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=90) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            # Wikimedia rate-limits anonymous clients; back off generously.
-            wait = int(e.headers.get("Retry-After") or 0) or (30 * (attempt + 1) if e.code == 429 else 5)
+            if e.code == 429 and limited < 6:
+                limited += 1
+                wait = int(e.headers.get("Retry-After") or 0) or 30 * limited
+                print(f"    HTTP 429 (rate limited), waiting {wait}s")
+                time.sleep(wait)
+                continue
+            failures += 1
+            wait = int(e.headers.get("Retry-After") or 0) or 5 * failures
             print(f"    HTTP {e.code}, waiting {wait}s")
             time.sleep(wait)
+        except urllib.error.URLError as e:
+            timed_out = isinstance(e.reason, (TimeoutError, socket.timeout))
+            if not timed_out and outage < 30:
+                outage += 1
+                print(f"    no connection ({e.reason}); checking again in 60s")
+                time.sleep(60)
+                continue
+            failures += 1
+            print(f"    timed out, retry {failures}/{tries}")
+            time.sleep(5 * failures)
+        except (TimeoutError, socket.timeout):
+            failures += 1
+            print(f"    timed out, retry {failures}/{tries}")
+            time.sleep(5 * failures)
         except Exception as e:
+            failures += 1
             print(f"    retry ({e})")
-            time.sleep(5 * (attempt + 1))
+            time.sleep(5 * failures)
     raise RuntimeError("giving up on " + url)
 
 

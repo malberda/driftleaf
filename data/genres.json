@@ -84,6 +84,16 @@
    "label": "Ideas",
    "genres": [
     {
+     "id": "quotes-life",
+     "label": "Life philosophy",
+     "kind": "Quote",
+     "blurb": "Vonnegut, Camus, Mary Oliver, Sagan, Baldwin…",
+     "type": "quote",
+     "count": 4838,
+     "bytes": 2132048,
+     "v": "18666a7dc9"
+    },
+    {
      "id": "quotes-famous",
      "label": "Famous quotes",
      "kind": "Quote",
@@ -112,6 +122,41 @@
      "count": 255,
      "bytes": 408510,
      "v": "38e721c500"
+    }
+   ]
+  },
+  {
+   "label": "Night sky",
+   "genres": [
+    {
+     "id": "sky-constellations",
+     "label": "Constellations",
+     "kind": "Constellation",
+     "blurb": "All 88, each with its star chart",
+     "type": "wiki",
+     "count": 88,
+     "bytes": 299611,
+     "v": "45456c31d0"
+    },
+    {
+     "id": "sky-stars",
+     "label": "Bright stars",
+     "kind": "Star",
+     "blurb": "The brightest named stars, and where to find them",
+     "type": "wiki",
+     "count": 96,
+     "bytes": 341781,
+     "v": "509f9b7ac9"
+    },
+    {
+     "id": "sky-deep",
+     "label": "Deep sky",
+     "kind": "Deep-sky object",
+     "blurb": "Nebulae, star clusters and galaxies (Messier list)",
+     "type": "wiki",
+     "count": 110,
+     "bytes": 380612,
+     "v": "241791095d"
     }
    ]
   },
