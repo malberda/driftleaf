@@ -8,6 +8,17 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
+# Top-level sections of the genre picker. A group label "Life · Fauna" belongs to
+# section "Life" with sub-heading "Fauna".
+SECTIONS = {
+    "Poetry": "Short poems, sonnets, lyric and narrative verse",
+    "Stories": "Short stories, novellas and classic novels",
+    "Ideas": "Quotes, maxims and philosophy",
+    "Night sky": "Constellations, stars and galaxies, with star charts",
+    "Life": "Fungi, plants and animals, with photos",
+    "Knowledge": "Battles, wars, people, politics and places",
+}
+
 GROUPS = [
     ("Poetry", [
         ("poetry-short", "Short poems", "Short poem", "16 lines or fewer"),
@@ -48,7 +59,7 @@ GROUPS = [
         ("life-sea", "Sea life & molluscs", "Invertebrate", "Octopus, jellyfish, corals, crabs, snails"),
         ("life-prehistoric", "Prehistoric life", "Prehistoric life", "Dinosaurs, pterosaurs, mammoths, early humans"),
     ]),
-    ("Knowledge · from Wikipedia", [
+    ("Knowledge", [
         ("wiki-battles", "Battles", "Battle", "Famous battles and sieges"),
         ("wiki-wars", "Wars", "War", "Wars, civil wars, revolutions"),
         ("wiki-figures", "Historical figures", "Historical figure", "Notable people of the past"),
@@ -81,7 +92,9 @@ def main():
             print(f"{gid:18} {len(doc['items']):>5} items  {size / 1e6:6.1f} MB")
         if out:
             groups.append({"label": label, "genres": out})
-    (DATA / "genres.json").write_text(json.dumps({"groups": groups}, ensure_ascii=False, indent=1), encoding="utf-8")
+    sections = [{"name": k, "blurb": v} for k, v in SECTIONS.items()
+                if any(g["label"].split(" · ")[0] == k for g in groups)]
+    (DATA / "genres.json").write_text(json.dumps({"sections": sections, "groups": groups}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":

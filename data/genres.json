@@ -1,4 +1,30 @@
 {
+ "sections": [
+  {
+   "name": "Poetry",
+   "blurb": "Short poems, sonnets, lyric and narrative verse"
+  },
+  {
+   "name": "Stories",
+   "blurb": "Short stories, novellas and classic novels"
+  },
+  {
+   "name": "Ideas",
+   "blurb": "Quotes, maxims and philosophy"
+  },
+  {
+   "name": "Night sky",
+   "blurb": "Constellations, stars and galaxies, with star charts"
+  },
+  {
+   "name": "Life",
+   "blurb": "Fungi, plants and animals, with photos"
+  },
+  {
+   "name": "Knowledge",
+   "blurb": "Battles, wars, people, politics and places"
+  }
+ ],
  "groups": [
   {
    "label": "Poetry",
@@ -11,8 +37,8 @@
      "type": "poem",
      "assets": false,
      "count": 774,
-     "bytes": 348951,
-     "v": "d3876d35d3"
+     "bytes": 357072,
+     "v": "4c7b61d1bf"
     },
     {
      "id": "poetry-sonnets",
@@ -22,8 +48,8 @@
      "type": "poem",
      "assets": false,
      "count": 436,
-     "bytes": 327925,
-     "v": "3e7f7b8bce"
+     "bytes": 331020,
+     "v": "8f16088505"
     },
     {
      "id": "poetry-lyric",
@@ -33,8 +59,8 @@
      "type": "poem",
      "assets": false,
      "count": 986,
-     "bytes": 1489397,
-     "v": "0bfbccdf50"
+     "bytes": 1495137,
+     "v": "219520dbeb"
     },
     {
      "id": "poetry-narrative",
@@ -44,8 +70,8 @@
      "type": "poem",
      "assets": false,
      "count": 362,
-     "bytes": 5230142,
-     "v": "367f43f4b8"
+     "bytes": 5232644,
+     "v": "d592b601f7"
     }
    ]
   },
@@ -60,8 +86,8 @@
      "type": "story",
      "assets": true,
      "count": 120,
-     "bytes": 4287627,
-     "v": "a2fc2b21a4"
+     "bytes": 4288063,
+     "v": "d580d8fad9"
     },
     {
      "id": "stories-medium",
@@ -71,8 +97,8 @@
      "type": "story",
      "assets": true,
      "count": 70,
-     "bytes": 7281889,
-     "v": "84b4a873db"
+     "bytes": 7282330,
+     "v": "a76626cc25"
     },
     {
      "id": "stories-novel",
@@ -82,8 +108,8 @@
      "type": "story",
      "assets": true,
      "count": 60,
-     "bytes": 33908825,
-     "v": "00d5eea35a"
+     "bytes": 33909510,
+     "v": "90832b5688"
     }
    ]
   },
@@ -98,8 +124,8 @@
      "type": "quote",
      "assets": false,
      "count": 4838,
-     "bytes": 2132048,
-     "v": "18666a7dc9"
+     "bytes": 2154138,
+     "v": "3a708bcc7d"
     },
     {
      "id": "quotes-famous",
@@ -109,8 +135,8 @@
      "type": "quote",
      "assets": false,
      "count": 2341,
-     "bytes": 520279,
-     "v": "842cf24948"
+     "bytes": 539008,
+     "v": "c2e7e67080"
     },
     {
      "id": "quotes-maxims",
@@ -120,8 +146,8 @@
      "type": "quote",
      "assets": false,
      "count": 2725,
-     "bytes": 817132,
-     "v": "bc82df089b"
+     "bytes": 856751,
+     "v": "0b6b257b11"
     },
     {
      "id": "wiki-philosophy",
@@ -131,8 +157,8 @@
      "type": "wiki",
      "assets": false,
      "count": 255,
-     "bytes": 408510,
-     "v": "38e721c500"
+     "bytes": 416580,
+     "v": "d0b2050015"
     }
    ]
   },
@@ -147,8 +173,8 @@
      "type": "wiki",
      "assets": false,
      "count": 88,
-     "bytes": 299611,
-     "v": "45456c31d0"
+     "bytes": 304680,
+     "v": "8229450522"
     },
     {
      "id": "sky-stars",
@@ -158,8 +184,8 @@
      "type": "wiki",
      "assets": false,
      "count": 96,
-     "bytes": 341781,
-     "v": "509f9b7ac9"
+     "bytes": 344749,
+     "v": "8d022ce1d3"
     },
     {
      "id": "sky-deep",
@@ -169,8 +195,8 @@
      "type": "wiki",
      "assets": false,
      "count": 110,
-     "bytes": 380612,
-     "v": "241791095d"
+     "bytes": 383343,
+     "v": "d23d5d6ebb"
     }
    ]
   },
@@ -185,8 +211,8 @@
      "type": "wiki",
      "assets": true,
      "count": 150,
-     "bytes": 6034617,
-     "v": "bd7efdc10f"
+     "bytes": 6037273,
+     "v": "449632c3a9"
     }
    ]
   },
@@ -201,8 +227,8 @@
      "type": "wiki",
      "assets": true,
      "count": 251,
-     "bytes": 12440105,
-     "v": "7be7493a68"
+     "bytes": 12451189,
+     "v": "8eea7ef33a"
     },
     {
      "id": "life-flowers",
@@ -212,8 +238,8 @@
      "type": "wiki",
      "assets": true,
      "count": 307,
-     "bytes": 11289495,
-     "v": "bc7d8a15a5"
+     "bytes": 11302487,
+     "v": "de91a85726"
     },
     {
      "id": "life-plants-other",
@@ -223,8 +249,8 @@
      "type": "wiki",
      "assets": true,
      "count": 52,
-     "bytes": 2734287,
-     "v": "9fa3ab7f2f"
+     "bytes": 2735530,
+     "v": "abd6c4f639"
     }
    ]
   },
@@ -239,8 +265,8 @@
      "type": "wiki",
      "assets": true,
      "count": 300,
-     "bytes": 11198521,
-     "v": "58d968784a"
+     "bytes": 11212683,
+     "v": "59f64a467b"
     },
     {
      "id": "life-birds",
@@ -250,8 +276,8 @@
      "type": "wiki",
      "assets": true,
      "count": 300,
-     "bytes": 8365282,
-     "v": "be2c0e2d89"
+     "bytes": 8376765,
+     "v": "0865aa82e7"
     },
     {
      "id": "life-herps",
@@ -261,8 +287,8 @@
      "type": "wiki",
      "assets": true,
      "count": 157,
-     "bytes": 6049042,
-     "v": "a4391b0c6a"
+     "bytes": 6055780,
+     "v": "a4c43d2eaf"
     },
     {
      "id": "life-fish",
@@ -272,8 +298,8 @@
      "type": "wiki",
      "assets": true,
      "count": 250,
-     "bytes": 5938798,
-     "v": "a2cf7a00b9"
+     "bytes": 5946203,
+     "v": "22d231c17e"
     },
     {
      "id": "life-insects",
@@ -283,8 +309,8 @@
      "type": "wiki",
      "assets": true,
      "count": 234,
-     "bytes": 6089644,
-     "v": "638eff7c93"
+     "bytes": 6096854,
+     "v": "93028a5bf3"
     },
     {
      "id": "life-sea",
@@ -294,8 +320,8 @@
      "type": "wiki",
      "assets": true,
      "count": 236,
-     "bytes": 7401707,
-     "v": "fd5442b741"
+     "bytes": 7409222,
+     "v": "4ea4a675f8"
     },
     {
      "id": "life-prehistoric",
@@ -305,13 +331,13 @@
      "type": "wiki",
      "assets": true,
      "count": 249,
-     "bytes": 6774662,
-     "v": "5e5e2d8d4f"
+     "bytes": 6782425,
+     "v": "7839917d44"
     }
    ]
   },
   {
-   "label": "Knowledge · from Wikipedia",
+   "label": "Knowledge",
    "genres": [
     {
      "id": "wiki-battles",
@@ -321,8 +347,8 @@
      "type": "wiki",
      "assets": false,
      "count": 399,
-     "bytes": 676081,
-     "v": "7683031043"
+     "bytes": 693585,
+     "v": "a3280e0400"
     },
     {
      "id": "wiki-wars",
@@ -332,8 +358,8 @@
      "type": "wiki",
      "assets": false,
      "count": 297,
-     "bytes": 705807,
-     "v": "4ba99453ac"
+     "bytes": 724911,
+     "v": "abd8946171"
     },
     {
      "id": "wiki-figures",
@@ -343,8 +369,8 @@
      "type": "wiki",
      "assets": false,
      "count": 794,
-     "bytes": 1649607,
-     "v": "ea14a0ea90"
+     "bytes": 1690792,
+     "v": "71181c413f"
     },
     {
      "id": "wiki-politics",
@@ -354,8 +380,8 @@
      "type": "wiki",
      "assets": false,
      "count": 288,
-     "bytes": 548862,
-     "v": "19bbce8284"
+     "bytes": 563879,
+     "v": "44a725ac4c"
     },
     {
      "id": "wiki-places",
@@ -365,8 +391,8 @@
      "type": "wiki",
      "assets": false,
      "count": 700,
-     "bytes": 2567116,
-     "v": "9874fde911"
+     "bytes": 2614477,
+     "v": "9b6c445510"
     }
    ]
   }

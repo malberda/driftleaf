@@ -183,6 +183,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
   };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const inline = (s) => esc(s).replace(/_([^_\n]{1,200})_/g, "<em>$1</em>");
@@ -294,6 +295,7 @@
           : `<p class="author"><a class="author-link" href="#">${esc(it.a)}</a></p>`) +
         bodyHTML(it, full) +
         (!full && hasMore(it) ? `<button class="keep-reading">${readMoreLabel(it)} ${ICON.arrow}</button>` : "") +
+        seeAlsoHTML(it) +
       "</div>" +
       (mode === "deck"
         ? '<div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div>'
@@ -303,8 +305,37 @@
     if (al) al.onclick = (e) => { e.preventDefault(); searchFor(it.a); };
     const kr = el.querySelector(".keep-reading");
     if (kr) kr.onclick = () => openReader(it);
+    wireSeeAlso(el);
     if (mode === "reader") wireReactions(el, it);
     return el;
+  }
+
+  // ---------------------------------------------------------------------
+  // Rabbit holes: "See also" links (built by scripts/build_links.py). Only
+  // links into genres that are downloaded are shown (items holds exactly
+  // those), at most SEE_ALSO of them; each opens in the reader, and the
+  // reader's Back walks the trail back one card at a time.
+  // ---------------------------------------------------------------------
+  const SEE_ALSO = 4;
+  function seeAlsoHTML(it) {
+    // best first, but at most 2 from one genre while others are waiting (Waterloo: places AND Wellington)
+    const all = (it.r || []).map((id) => items.get(id)).filter((x) => x && x.id !== it.id);
+    const per = {}, targets = [];
+    for (const x of all) if (targets.length < SEE_ALSO && (per[x.g] = (per[x.g] || 0) + 1) <= 2) targets.push(x);
+    for (const x of all) if (targets.length < SEE_ALSO && !targets.includes(x)) targets.push(x);
+    if (!targets.length) return "";
+    return '<nav class="see-also" aria-label="See also"><h4>See also</h4>' +
+      targets.map((t) => `<button class="sa" data-id="${esc(t.id)}"><span class="sk">${esc(kindOf(t))}</span>` +
+        `<span class="st">${esc(t.t)}</span>${ICON.chevron}</button>`).join("") + "</nav>";
+  }
+  function wireSeeAlso(root) {
+    root.querySelectorAll(".see-also .sa").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const t = items.get(b.dataset.id);
+        if (t) openReader(t, "link");
+      };
+    });
   }
 
   function reactionButtonsHTML() {
@@ -492,31 +523,100 @@
   // =====================================================================
   const picked = new Set(state.genres);
 
+  // Two levels: a short list of sections (Poetry, Stories, Life, ...) and, once
+  // one is opened, its genres as tiles. Group labels "Life · Fauna" give the
+  // section ("Life") and a sub-heading ("Fauna").
+  let openSection = null;
+  const sectionOf = (group) => group.label.split(" · ")[0];
+  const subOf = (group) => group.label.split(" · ").slice(1).join(" · ");
+
+  function sections() {
+    const out = new Map();
+    for (const s of menu.sections || []) out.set(s.name, { name: s.name, blurb: s.blurb, groups: [] });
+    for (const g of menu.groups) {
+      const name = sectionOf(g);
+      if (!out.has(name)) out.set(name, { name, blurb: "", groups: [] });
+      out.get(name).groups.push(g);
+    }
+    return [...out.values()].filter((s) => s.groups.length);
+  }
+
+  function tileEl(x) {
+    const t = document.createElement("button");
+    t.className = "tile" + (picked.has(x.id) ? " on" : "");
+    const saved = state.offline[x.id] === x.v;
+    t.innerHTML = `<span class="check">${ICON.check}</span><div class="tl">${esc(x.label)}</div>` +
+      `<div class="tb">${esc(x.blurb)}</div>` +
+      `<div class="tm">${x.count.toLocaleString()} · ${fmtMB(x.bytes)}${saved ? ' · <span class="ok">saved</span>' : ""}</div>`;
+    t.onclick = () => { picked.has(x.id) ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+    return t;
+  }
+
+  function allToggle(genres) {
+    const b = document.createElement("button");
+    const allOn = genres.every((x) => picked.has(x.id));
+    b.textContent = allOn ? "Clear" : "All";
+    b.onclick = () => { for (const x of genres) allOn ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+    return b;
+  }
+
+  function openHomeSection(name) {
+    openSection = name;
+    renderHome();
+    scroller.scrollTop = 0;
+  }
+
   function renderHome() {
     if (!menu) return;
     const root = $("#genre-groups");
     root.innerHTML = "";
-    for (const group of menu.groups) {
-      const g = document.createElement("div");
-      g.className = "group";
-      const allOn = group.genres.every((x) => picked.has(x.id));
-      g.innerHTML = `<h3><span>${esc(group.label)}</span><button>${allOn ? "Clear" : "All"}</button></h3><div class="tiles"></div>`;
-      g.querySelector("h3 button").onclick = () => {
-        for (const x of group.genres) allOn ? picked.delete(x.id) : picked.add(x.id);
-        renderHome();
-      };
-      const tiles = g.querySelector(".tiles");
-      for (const x of group.genres) {
-        const t = document.createElement("button");
-        t.className = "tile" + (picked.has(x.id) ? " on" : "");
-        const saved = state.offline[x.id] === x.v;
-        t.innerHTML = `<span class="check">${ICON.check}</span><div class="tl">${esc(x.label)}</div>` +
-          `<div class="tb">${esc(x.blurb)}</div>` +
-          `<div class="tm">${x.count.toLocaleString()} · ${fmtMB(x.bytes)}${saved ? ' · <span class="ok">saved</span>' : ""}</div>`;
-        t.onclick = () => { picked.has(x.id) ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
-        tiles.appendChild(t);
+    const secs = sections();
+    const sec = secs.find((s) => s.name === openSection);
+    $("#view-home").classList.toggle("in-section", !!sec);
+
+    if (!sec) {
+      // Level 1: sections
+      openSection = null;
+      const list = document.createElement("div");
+      list.className = "sections";
+      for (const s of secs) {
+        const genres = s.groups.flatMap((g) => g.genres);
+        const on = genres.filter((x) => picked.has(x.id)).length;
+        const count = genres.reduce((a, x) => a + x.count, 0);
+        const b = document.createElement("button");
+        b.className = "section" + (on ? " on" : "");
+        b.innerHTML =
+          `<div class="sx"><div class="sn">${esc(s.name)}</div>` +
+          `<div class="sb">${esc(s.blurb || genres.map((x) => x.label).join(", "))}</div>` +
+          `<div class="sm">${genres.length} ${genres.length === 1 ? "genre" : "genres"} · ${count.toLocaleString()} pieces</div></div>` +
+          (on ? `<span class="sc">${on} of ${genres.length}</span>` : "") +
+          `<span class="chev">${ICON.chevron}</span>`;
+        b.onclick = () => openHomeSection(s.name);
+        list.appendChild(b);
       }
-      root.appendChild(g);
+      root.appendChild(list);
+    } else {
+      // Level 2: one section's genres
+      const head = document.createElement("div");
+      head.className = "section-head";
+      head.innerHTML = `<button class="back">← All sections</button><h2>${esc(sec.name)}</h2>`;
+      head.querySelector(".back").onclick = () => openHomeSection(null);
+      if (sec.groups.length === 1) head.appendChild(allToggle(sec.groups[0].genres));
+      root.appendChild(head);
+      for (const group of sec.groups) {
+        const g = document.createElement("div");
+        g.className = "group";
+        const sub = subOf(group);
+        if (sub || sec.groups.length > 1) {
+          g.innerHTML = `<h3><span>${esc(sub || group.label)}</span></h3>`;
+          g.querySelector("h3").appendChild(allToggle(group.genres));
+        }
+        const tiles = document.createElement("div");
+        tiles.className = "tiles";
+        for (const x of group.genres) tiles.appendChild(tileEl(x));
+        g.appendChild(tiles);
+        root.appendChild(g);
+      }
     }
     let n = 0, bytes = 0;
     for (const id of picked) {
@@ -800,8 +900,16 @@
     }, 200);
   });
 
-  async function openReader(it) {
+  const trail = [];        // cards you followed links from, newest last
+  let readerItem = null;
+  // how: "link" (followed a See also link), "back" (walking the trail back), or undefined (fresh open)
+  async function openReader(it, how) {
     if (current !== "reader") returnTo = current;
+    if (how === "link" && current === "reader" && readerItem) trail.push(readerItem);
+    else if (!how || current !== "reader") trail.length = 0;
+    readerItem = it;
+    const prev = trail[trail.length - 1];
+    $("#reader-back").textContent = prev ? `← ${prev.t.length > 28 ? prev.t.slice(0, 27) + "…" : prev.t}` : "← Back";
     readingId = null;
     const r = $("#reader");
     r.innerHTML = "";
@@ -833,9 +941,10 @@
         `<p class="meta">${metaLine(it)}</p>` +
       "</header>" +
       `<div class="prose">${proseHTML(text, true)}</div>` +
-      `<footer class="book-end"><p>The end.</p>${reactionButtonsHTML()}</footer>`;
+      `<footer class="book-end"><p>The end.</p>${reactionButtonsHTML()}${seeAlsoHTML(it)}</footer>`;
     el.querySelector(".author-link").onclick = (e) => { e.preventDefault(); searchFor(it.a); };
     wireReactions(el, it);
+    wireSeeAlso(el);
     r.innerHTML = "";
     r.appendChild(el);
 
@@ -879,8 +988,14 @@
     trackTimer = setTimeout(trackReading, 250);
   }, { passive: true });
 
-  $("#reader-back").onclick = () => show(returnTo);
+  $("#reader-back").onclick = () => {
+    if (trail.length) openReader(trail.pop(), "back");
+    else { readerItem = null; show(returnTo); }
+  };
   $("#btn-about").onclick = () => show("about");
+  // Select / clear every genre in every section (the summary below shows what that costs to download)
+  $("#btn-pick-all").onclick = () => { for (const id of genreInfo.keys()) picked.add(id); renderHome(); };
+  $("#btn-pick-none").onclick = () => { picked.clear(); renderHome(); };
   $("#about-back").onclick = () => show("home");
 
   // =====================================================================
@@ -896,7 +1011,7 @@
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
     $("#read-progress").hidden = view !== "reader" || !readingId;
     if (view !== "reader") readingId = null;
-    if (view === "home") { picked.clear(); state.genres.forEach((g) => picked.add(g)); renderHome(); }
+    if (view === "home") { picked.clear(); state.genres.forEach((g) => picked.add(g)); openSection = null; renderHome(); }
     if (view === "library") renderLibrary();
     if (view === "search") runSearch();
     if (view === "feed" && state.current != null) {

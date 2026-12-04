@@ -14,6 +14,7 @@ An offline-first reading deck: poems, stories, quotes and bite-size history, one
   Anything you've acted on never comes back; the top bar shows how many are left.
 - Long pieces show a preview with **Keep reading**. Stories open in a paginated book reader: tap the right side or swipe to turn the page, tap the left third to go back, or switch to continuous scrolling. It remembers your place by paragraph, so changing the text size or rotating the phone keeps you on the same passage.
 - Genres and authors you like show up more often.
+- **See also** (rabbit holes): up to 4 links per card to related cards — Battle of Waterloo → Napoleon, Wellington; Lincoln's quotes → his card. Only links into downloaded genres are shown; they open in the reader, and Back retraces the trail.
 - **Search** across all downloaded genres. Tap an author's name to see all their work.
 - **Library**: Liked · Reading (in-progress stories) · Disliked · History.
 - **About & credits** screen (link at the bottom of the genre picker).
@@ -37,7 +38,7 @@ The site goes live at `https://<you>.github.io/driftleaf/`.
 
 ## Updating
 - **App code** (html/css/js): bump `VERSION` in `sw.js`, then close and reopen the app twice.
-- **Content**: re-run a fetch script, then `python scripts/build_index.py`. Phones notice the new version of a genre automatically and download it again.
+- **Content**: re-run a fetch script, then `python scripts/build_links.py` and `python scripts/build_index.py`. Phones notice the new version of a genre automatically and download it again.
 
 ## Content pipeline
 | Script | Source | Output |
@@ -49,6 +50,7 @@ The site goes live at `https://<you>.github.io/driftleaf/`.
 | `scripts/fetch_life.py [genre…]` | Wikidata (best-known species per group) + Wikipedia leads + Commons photos & credits; photos saved as 500 px WebP (needs Pillow) | `data/life-*.json`, `data/img/*.webp` |
 | `scripts/fetch_sky.py` | d3-celestial star data (Hipparcos) + Wikipedia leads; draws each chart as inline SVG | `data/sky-*.json` |
 | `scripts/fetch_wiki.py [genre…]` | Wikidata (pick the most notable items) + Wikipedia (lead section; History section for places) | `data/wiki-*.json` |
+| `scripts/build_links.py` | the files above (offline: finds which cards each summary mentions, and each author's card) | adds `r` (See also ids) to items in `data/*.json` |
 | `scripts/build_index.py` | the files above | `data/genres.json` (genre picker menu) |
 | `scripts/make_icons.py` | | `icons/*.png` |
 
