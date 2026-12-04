@@ -39,11 +39,12 @@
     <!-- Home: genre picker -->
     <section id="view-home" class="view active" aria-label="Choose genres">
       <h2 class="home-title">What would you like to read?</h2>
-      <p class="home-sub">Pick as many as you like. Whatever you choose is saved to your phone, so it works in airplane mode.</p>
+      <p class="home-sub">Each selection will be saved to your phone, making it available for offline reading.</p>
       <div id="genre-groups"></div>
       <p class="home-about">
         <button id="btn-pick-all">Select all</button><span aria-hidden="true">·</span>
         <button id="btn-pick-none">Clear all</button><span aria-hidden="true">·</span>
+        <button id="btn-downloads">Downloads</button><span aria-hidden="true">·</span>
         <button id="btn-about">About &amp; credits</button>
       </p>
       <div class="home-footer">
@@ -103,6 +104,15 @@
         </div>
       </div>
       <div id="reader"></div>
+    </section>
+
+    <!-- Downloads: what's saved on this device, with delete -->
+    <section id="view-downloads" class="view downloads" aria-label="Downloads">
+      <button id="downloads-back" class="back">← Back</button>
+      <h2>Downloads</h2>
+      <p id="dl-usage" class="dl-usage"></p>
+      <div id="dl-list"></div>
+      <p class="dl-note">Deleting a genre frees its space and takes it out of your reading selection. Your likes and reading progress are kept, and come back if you download it again.</p>
     </section>
 
     <!-- About & credits -->

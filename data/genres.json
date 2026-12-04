@@ -387,7 +387,7 @@
      "id": "wiki-places",
      "label": "Places",
      "kind": "Place",
-     "blurb": "Countries, states and cities, with their history",
+     "blurb": "Countries, states, and cities, along with their history",
      "type": "wiki",
      "assets": false,
      "count": 700,

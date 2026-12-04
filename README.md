@@ -17,6 +17,7 @@ An offline-first reading deck: poems, stories, quotes and bite-size history, one
 - **See also** (rabbit holes): up to 4 links per card to related cards — Battle of Waterloo → Napoleon, Wellington; Lincoln's quotes → his card. Only links into downloaded genres are shown; they open in the reader, and Back retraces the trail.
 - **Search** across all downloaded genres. Tap an author's name to see all their work.
 - **Library**: Liked · Reading (in-progress stories) · Disliked · History.
+- **Downloads** screen (link at the bottom of the genre picker): every genre saved on the device with its size and status, and a Delete button that frees its files and removes it from your selection (likes and reading progress are kept).
 - **About & credits** screen (link at the bottom of the genre picker).
 - Keyboard on desktop: ← dislike, → like, ↓/space next, Enter keep reading, u undo.
 

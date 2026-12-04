@@ -146,7 +146,7 @@
         let done = 0;
         const queue = [...list];
         const worker = async () => {
-          while (queue.length) {
+          while (queue.length && state.genres.includes(gid)) {
             const it = queue.shift();
             const url = assetURL(it);
             if (!(await caches.match(url))) {
@@ -993,10 +993,127 @@
     else { readerItem = null; show(returnTo); }
   };
   $("#btn-about").onclick = () => show("about");
+  $("#btn-downloads").onclick = () => show("downloads");
+  $("#downloads-back").onclick = () => show("home");
   // Select / clear every genre in every section (the summary below shows what that costs to download)
   $("#btn-pick-all").onclick = () => { for (const id of genreInfo.keys()) picked.add(id); renderHome(); };
   $("#btn-pick-none").onclick = () => { picked.clear(); renderHome(); };
   $("#about-back").onclick = () => show("home");
+
+  // =====================================================================
+  // Downloads: list what's saved on this device; delete a genre
+  // =====================================================================
+  // Content may also sit in the cache from before the Bloomscroll -> Driftleaf rename.
+  const DATA_CACHES = [DATA_CACHE, "bloomscroll-data"];
+  const appBase = new URL(".", location.href).pathname;          // "/" locally, "/driftleaf/" on Pages
+  const relPath = (p) => (p.startsWith(appBase) ? p.slice(appBase.length) : p.replace(/^\//, ""));
+
+  async function cacheEntries() {
+    const out = [];
+    for (const name of DATA_CACHES) {
+      if (!(await caches.has(name))) continue;
+      const c = await caches.open(name);
+      for (const req of await c.keys()) out.push({ c, req, path: relPath(new URL(req.url).pathname) });
+    }
+    return out;
+  }
+
+  // Items of a downloaded genre, from memory or from its cached file (any version).
+  async function genreItems(gid, entries) {
+    if (loaded.has(gid)) return loaded.get(gid);
+    const e = entries.find((x) => x.path === `data/${gid}.json`);
+    if (!e) return [];
+    try {
+      const doc = await (await e.c.match(e.req)).json();
+      return doc.items.map((it) => ({ ...it, type: doc.type, g: gid }));
+    } catch { return []; }
+  }
+
+  async function downloadedGenres(entries) {
+    const paths = new Set(entries.map((e) => e.path));
+    const out = [];
+    for (const [gid, info] of genreInfo) {
+      if (!paths.has(`data/${gid}.json`)) continue;
+      let pct = 100;
+      if (info.assets) {
+        const urls = (await genreItems(gid, entries)).map(assetURL).filter(Boolean);
+        pct = urls.length ? Math.floor((100 * urls.filter((u) => paths.has(u)).length) / urls.length) : 100;
+      }
+      out.push({ gid, info, pct, bytes: Math.max(1, Math.round((info.bytes * pct) / 100)) });
+    }
+    return out;
+  }
+
+  async function renderDownloads() {
+    const list = $("#dl-list");
+    if (!hasCache) {
+      list.innerHTML = '<p class="empty">This browser can\'t save genres for offline use.</p>';
+      return;
+    }
+    list.innerHTML = '<p class="empty">Checking…</p>';
+    const entries = await cacheEntries();
+    const rows = await downloadedGenres(entries);
+    const total = rows.reduce((a, r) => a + r.bytes, 0);
+    let usage = "";
+    try {
+      const est = await navigator.storage?.estimate?.();
+      if (est?.usage) usage = ` (${fmtMB(est.usage)} including the app itself)`;
+    } catch {}
+    $("#dl-usage").textContent = rows.length
+      ? `${rows.length} ${rows.length === 1 ? "genre" : "genres"} saved · about ${fmtMB(total)}${usage}`
+      : "Nothing downloaded yet. Pick genres on the home screen to save them for offline reading.";
+    list.innerHTML = "";
+    const sectionName = new Map();
+    for (const g of menu.groups) for (const x of g.genres) sectionName.set(x.id, sectionOf(g));
+    for (const r of rows) {
+      const saved = r.pct >= 100 && state.offline[r.gid] === r.info.v;
+      const status = saved ? "Saved for offline" : r.info.assets ? `Partly saved · ${r.pct}%` : "Saved for offline";
+      const row = document.createElement("div");
+      row.className = "dl-row";
+      row.innerHTML =
+        `<div class="dx"><div class="dk">${esc(sectionName.get(r.gid) || "")}</div>` +
+        `<div class="dn">${esc(r.info.label)}</div>` +
+        `<div class="dm">${fmtMB(r.bytes)} · ${status}${state.genres.includes(r.gid) ? ' · <span class="ok">reading</span>' : ""}</div></div>` +
+        `<button class="dl-del">Delete</button>`;
+      row.querySelector(".dl-del").onclick = async () => {
+        const note = state.genres.includes(r.gid) ? " It will also be removed from your reading selection." : "";
+        if (!confirm(`Delete ${r.info.label} (${fmtMB(r.bytes)}) from this device?${note}`)) return;
+        row.classList.add("busy");
+        row.querySelector(".dl-del").textContent = "Deleting…";
+        await deleteGenre(r.gid, entries, rows.map((x) => x.gid));
+        renderDownloads();
+      };
+      list.appendChild(row);
+    }
+  }
+
+  async function deleteGenre(gid, entries, downloaded) {
+    // Files still needed by another downloaded genre (shared photos / cards) stay.
+    const keep = new Set();
+    for (const other of downloaded) {
+      if (other === gid) continue;
+      for (const it of await genreItems(other, entries)) {
+        const u = assetURL(it);
+        if (u) keep.add(u);
+      }
+    }
+    const mine = new Set([`data/${gid}.json`, ...(await genreItems(gid, entries)).map(assetURL).filter(Boolean)]);
+    await Promise.all(entries.filter((e) => mine.has(e.path) && !keep.has(e.path)).map((e) => e.c.delete(e.req)));
+
+    // Out of the selection, and don't let boot() quietly fetch it back for old favourites.
+    delete state.offline[gid];
+    state.genres = state.genres.filter((g) => g !== gid);
+    picked.delete(gid);
+    for (const [id, g] of Object.entries(state.where)) if (g === gid) delete state.where[id];
+    save();
+
+    for (const it of loaded.get(gid) || []) { items.delete(it.id); hay.delete(it.id); }
+    loaded.delete(gid);
+    loading.delete(gid);
+    for (const list of loaded.values()) for (const it of list) items.set(it.id, it);  // ids shared with other genres
+    if (topEl && !items.has(topEl.dataset.id)) resetDeck();
+    else updateProgress();
+  }
 
   // =====================================================================
   // Navigation
@@ -1013,6 +1130,7 @@
     if (view !== "reader") readingId = null;
     if (view === "home") { picked.clear(); state.genres.forEach((g) => picked.add(g)); openSection = null; renderHome(); }
     if (view === "library") renderLibrary();
+    if (view === "downloads") renderDownloads();
     if (view === "search") runSearch();
     if (view === "feed" && state.current != null) {
       const id = state.current;
