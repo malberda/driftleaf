@@ -49,7 +49,8 @@ def names_for(item, genre):
 
 
 def text_of(item):
-    return item.get("x", "").replace("\n", " ")
+    # Pop culture cards: only the spoiler-free introduction, never the plot.
+    return item.get("x", "").split("\n\n## Plot\n\n")[0].replace("\n", " ")
 
 
 def main():
@@ -69,9 +70,16 @@ def main():
                 # ("the red fox"), and multi-word concepts ("free will"). A one-word philosophy or
                 # politics title ("Emergence", "Absolute") must appear capitalised.
                 caseless = g.startswith("life-") or (g.startswith(CASELESS_GENRES) and " " in n)
+                # One-word concepts Wikipedia itself has to disambiguate ("Universal (metaphysics)")
+                # mostly turn up meaning something else ("Universal Pictures").
+                if g.startswith(("wiki-philosophy", "wiki-politics")) and " " not in n and "(" in it["t"]:
+                    continue
                 targets.append((n, it["id"], g, caseless))
 
     wiki_items = [(g, it) for g, doc in files.items() if doc["type"] == "wiki" for it in doc["items"]]
+    # Cards titled by their scientific name ("Panthera"): always capitalised, so a capital
+    # mid-sentence doesn't mean "a person or place" for them.
+    scientific = {it["id"] for _, it in wiki_items if it.get("m") and it["m"] == it["t"]}
     texts = {it["id"]: text_of(it) for _, it in wiki_items}
 
     # Drop generic one-word names ("War", "Logic", "Plant") that appear in too many summaries.
@@ -111,17 +119,24 @@ def main():
         for caseless, pat in pats.items():
             for m in pat.finditer(text):
                 word = m.group(1)
+                # part of a hyphenated name ("Spider" in "Spider-Man", "Carrie-Anne")
+                if text[m.end():m.end() + 1] == "-" or text[m.start() - 1:m.start()] == "-":
+                    continue
                 if caseless:
                     # inside a longer exact name ("Canis" in "Canis Major")
                     if any(a <= m.start() and m.end() <= b and (a, b) != m.span() for a, b in exact_spans):
                         continue
                     # one-word species name capitalised mid-sentence is a person or place ("R. M. Hare")
                     before = text[:m.start()].rstrip()
-                    sentence_start = not before or (before[-1] in ".!?:\"“(" and not re.search(r"\b[A-Z]\.$", before))
-                    if " " not in word and word[0].isupper() and not sentence_start:
-                        continue
+                    # (an opening bracket is not a sentence start: "Trinity (Moss)")
+                    sentence_start = not before or (before[-1] in ".!?:\"“" and not re.search(r"\b[A-Z]\.$", before))
+                    proper_noun = " " not in word and word[0].isupper() and not sentence_start
+                else:
+                    proper_noun = False
                 key = (word.lower() if caseless else word, caseless)
                 for tid in by_name.get(key, ()):
+                    if proper_noun and tid not in scientific:
+                        continue
                     if tid != it["id"] and tid not in found:
                         found[tid] = m.start()
         # Cross-genre links get a boost so trails wander, except into places: summaries name

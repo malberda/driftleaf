@@ -8,6 +8,7 @@ An offline-first reading deck: poems, stories, quotes and bite-size history, one
   - Stories: short stories (<50 pages), novellas (50–100), novels (100+) (Project Gutenberg)
   - Ideas: life philosophy (modern writers and thinkers, from Wikiquote), famous quotes (Bartlett's *Familiar Quotations*, Wilde, Shaw, Lincoln), maxims & aphorisms (Marcus Aurelius, Epictetus, Confucius, Laozi, La Rochefoucauld, Pascal, Goethe, Chamfort, Nietzsche), philosophical ideas (Wikipedia)
   - Life: fungi · trees, flowering plants, ferns/mosses/cacti · mammals, birds, reptiles & amphibians, fish, insects & spiders, sea life — Wikipedia leads with a Wikimedia Commons photo each
+  - Pop culture: films, books, comics (incl. big crossover events), video games — spoiler-free intro on the card, the Wikipedia plot behind a "contains spoilers" fold; books the app has in full get a "Read the full book" button
   - Night sky: constellations, bright stars, deep-sky objects, each with a star chart drawn from real star positions
   - Knowledge: battles, wars, historical figures, political concepts, places (Wikipedia)
 - **Deck**: ✕ Dislike (flies left) · Next (slides up) · ♥ Like (flies right), with undo in the top bar.
@@ -49,6 +50,7 @@ The site goes live at `https://<you>.github.io/driftleaf/`.
 | `scripts/fetch_quotes.py` | Gutenberg books of sayings + Bartlett's *Familiar Quotations*, split into single quotes | `data/quotes-*.json` |
 | `scripts/fetch_wikiquote.py` | Wikiquote pages for ~150 hand-picked authors (sourced sections only; bolded highlights preferred) | `data/quotes-life.json` |
 | `scripts/fetch_life.py [genre…]` | Wikidata (best-known species per group) + Wikipedia leads + Commons photos & credits; photos saved as 500 px WebP (needs Pillow) | `data/life-*.json`, `data/img/*.webp` |
+| `scripts/fetch_pop.py [genre…]` | Vital articles lists (films, fiction, comics, video games) + hand-picked comic events and story games; Wikipedia intro + Plot/Synopsis section | `data/pop-*.json` |
 | `scripts/fetch_sky.py` | d3-celestial star data (Hipparcos) + Wikipedia leads; draws each chart as inline SVG | `data/sky-*.json` |
 | `scripts/fetch_wiki.py [genre…]` | Wikidata (pick the most notable items) + Wikipedia (lead section; History section for places) | `data/wiki-*.json` |
 | `scripts/build_links.py` | the files above (offline: finds which cards each summary mentions, and each author's card) | adds `r` (See also ids) to items in `data/*.json` |

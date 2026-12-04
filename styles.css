@@ -418,6 +418,28 @@ body.on-reader main:has(#reader.paged) { overflow: hidden; }
 .photo figcaption { margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .photo figcaption a { color: inherit; }
 
+/* ---------- pop culture: spoiler fold, full book ---------- */
+.spoiler { margin: 18px 0 4px; }
+.spoiler > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  padding: 12px 14px; border-radius: 12px; border: 1.5px dashed var(--line); color: var(--accent);
+  font-weight: 600; font-size: 14.5px;
+}
+.spoiler > summary::-webkit-details-marker { display: none; }
+.spoiler .sp-hide { display: none; }
+.spoiler[open] > summary {
+  justify-content: flex-start; border: 0; padding: 6px 0 2px; color: var(--ink);
+  font-family: var(--serif); font-size: 19px;
+}
+.spoiler[open] .sp-show { display: none; }
+.spoiler[open] .sp-hide { display: inline; }
+.read-book {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
+  padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14.5px;
+  border: 1.5px solid var(--accent); color: var(--accent);
+}
+.book-note { margin: 14px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+
 /* ---------- rabbit holes: See also ---------- */
 .see-also { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
 .see-also h4 {

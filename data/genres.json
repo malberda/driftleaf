@@ -21,6 +21,10 @@
    "blurb": "Fungi, plants and animals, with photos"
   },
   {
+   "name": "Pop culture",
+   "blurb": "Films, books, comics and video games, spoilers folded away"
+  },
+  {
    "name": "Knowledge",
    "blurb": "Battles, wars, people, politics and places"
   }
@@ -157,8 +161,8 @@
      "type": "wiki",
      "assets": false,
      "count": 255,
-     "bytes": 416580,
-     "v": "d0b2050015"
+     "bytes": 416406,
+     "v": "e1a1f4d54d"
     }
    ]
   },
@@ -173,8 +177,8 @@
      "type": "wiki",
      "assets": false,
      "count": 88,
-     "bytes": 304680,
-     "v": "8229450522"
+     "bytes": 304716,
+     "v": "e5dacd1823"
     },
     {
      "id": "sky-stars",
@@ -184,8 +188,8 @@
      "type": "wiki",
      "assets": false,
      "count": 96,
-     "bytes": 344749,
-     "v": "8d022ce1d3"
+     "bytes": 344784,
+     "v": "4713e5bccb"
     },
     {
      "id": "sky-deep",
@@ -195,8 +199,8 @@
      "type": "wiki",
      "assets": false,
      "count": 110,
-     "bytes": 383343,
-     "v": "d23d5d6ebb"
+     "bytes": 383368,
+     "v": "e36e33013b"
     }
    ]
   },
@@ -211,8 +215,8 @@
      "type": "wiki",
      "assets": true,
      "count": 150,
-     "bytes": 6037273,
-     "v": "449632c3a9"
+     "bytes": 6037214,
+     "v": "a5f62e262f"
     }
    ]
   },
@@ -227,8 +231,8 @@
      "type": "wiki",
      "assets": true,
      "count": 251,
-     "bytes": 12451189,
-     "v": "8eea7ef33a"
+     "bytes": 12452544,
+     "v": "8e6107c60d"
     },
     {
      "id": "life-flowers",
@@ -238,8 +242,8 @@
      "type": "wiki",
      "assets": true,
      "count": 307,
-     "bytes": 11302487,
-     "v": "de91a85726"
+     "bytes": 11304140,
+     "v": "c15ca62ed9"
     },
     {
      "id": "life-plants-other",
@@ -249,8 +253,8 @@
      "type": "wiki",
      "assets": true,
      "count": 52,
-     "bytes": 2735530,
-     "v": "abd6c4f639"
+     "bytes": 2735808,
+     "v": "0e14a705cc"
     }
    ]
   },
@@ -265,8 +269,8 @@
      "type": "wiki",
      "assets": true,
      "count": 300,
-     "bytes": 11212683,
-     "v": "59f64a467b"
+     "bytes": 11213405,
+     "v": "93592d5acc"
     },
     {
      "id": "life-birds",
@@ -276,8 +280,8 @@
      "type": "wiki",
      "assets": true,
      "count": 300,
-     "bytes": 8376765,
-     "v": "0865aa82e7"
+     "bytes": 8377482,
+     "v": "e8bef68fb2"
     },
     {
      "id": "life-herps",
@@ -287,8 +291,8 @@
      "type": "wiki",
      "assets": true,
      "count": 157,
-     "bytes": 6055780,
-     "v": "a4c43d2eaf"
+     "bytes": 6056268,
+     "v": "c3b1fb6f20"
     },
     {
      "id": "life-fish",
@@ -298,8 +302,8 @@
      "type": "wiki",
      "assets": true,
      "count": 250,
-     "bytes": 5946203,
-     "v": "22d231c17e"
+     "bytes": 5947133,
+     "v": "e8cb4ec802"
     },
     {
      "id": "life-insects",
@@ -309,8 +313,8 @@
      "type": "wiki",
      "assets": true,
      "count": 234,
-     "bytes": 6096854,
-     "v": "93028a5bf3"
+     "bytes": 6098456,
+     "v": "6704684fde"
     },
     {
      "id": "life-sea",
@@ -320,8 +324,8 @@
      "type": "wiki",
      "assets": true,
      "count": 236,
-     "bytes": 7409222,
-     "v": "4ea4a675f8"
+     "bytes": 7410205,
+     "v": "611de52a3e"
     },
     {
      "id": "life-prehistoric",
@@ -331,8 +335,57 @@
      "type": "wiki",
      "assets": true,
      "count": 249,
-     "bytes": 6782425,
-     "v": "7839917d44"
+     "bytes": 6785741,
+     "v": "91c82767b6"
+    }
+   ]
+  },
+  {
+   "label": "Pop culture",
+   "genres": [
+    {
+     "id": "pop-films",
+     "label": "Films",
+     "kind": "Film",
+     "blurb": "Classics and blockbusters, by genre",
+     "type": "wiki",
+     "assets": false,
+     "count": 249,
+     "bytes": 1391014,
+     "v": "57658b0c73"
+    },
+    {
+     "id": "pop-books",
+     "label": "Books",
+     "kind": "Book",
+     "blurb": "Famous novels, plays and stories, with plots",
+     "type": "wiki",
+     "assets": false,
+     "count": 471,
+     "bytes": 2597943,
+     "v": "c36d98bf94"
+    },
+    {
+     "id": "pop-comics",
+     "label": "Comics",
+     "kind": "Comic",
+     "blurb": "Landmark series and big crossover events",
+     "type": "wiki",
+     "assets": false,
+     "count": 129,
+     "bytes": 657105,
+     "v": "037f4b648b"
+    },
+    {
+     "id": "pop-games",
+     "label": "Video games",
+     "kind": "Video game",
+     "blurb": "Famous games and story-driven classics",
+     "type": "wiki",
+     "assets": false,
+     "count": 156,
+     "bytes": 817405,
+     "v": "c33e441365"
     }
    ]
   },
@@ -347,8 +400,8 @@
      "type": "wiki",
      "assets": false,
      "count": 399,
-     "bytes": 693585,
-     "v": "a3280e0400"
+     "bytes": 693810,
+     "v": "31e343a8b8"
     },
     {
      "id": "wiki-wars",
@@ -358,8 +411,8 @@
      "type": "wiki",
      "assets": false,
      "count": 297,
-     "bytes": 724911,
-     "v": "abd8946171"
+     "bytes": 725034,
+     "v": "08c4bd8ad5"
     },
     {
      "id": "wiki-figures",
@@ -369,8 +422,8 @@
      "type": "wiki",
      "assets": false,
      "count": 794,
-     "bytes": 1690792,
-     "v": "71181c413f"
+     "bytes": 1693483,
+     "v": "3b00510298"
     },
     {
      "id": "wiki-politics",
@@ -380,19 +433,19 @@
      "type": "wiki",
      "assets": false,
      "count": 288,
-     "bytes": 563879,
-     "v": "44a725ac4c"
+     "bytes": 563904,
+     "v": "9498b0b26a"
     },
     {
      "id": "wiki-places",
      "label": "Places",
      "kind": "Place",
-     "blurb": "Countries, states, and cities, along with their history",
+     "blurb": "Countries, states and cities, with their history",
      "type": "wiki",
      "assets": false,
      "count": 700,
-     "bytes": 2614477,
-     "v": "9b6c445510"
+     "bytes": 2615005,
+     "v": "31ed55f9d4"
     }
    ]
   }

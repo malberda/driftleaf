@@ -16,6 +16,7 @@ SECTIONS = {
     "Ideas": "Quotes, maxims and philosophy",
     "Night sky": "Constellations, stars and galaxies, with star charts",
     "Life": "Fungi, plants and animals, with photos",
+    "Pop culture": "Films, books, comics and video games, spoilers folded away",
     "Knowledge": "Battles, wars, people, politics and places",
 }
 
@@ -58,6 +59,12 @@ GROUPS = [
         ("life-insects", "Insects & spiders", "Insect or arachnid", "Beetles, butterflies, bees, spiders"),
         ("life-sea", "Sea life & molluscs", "Invertebrate", "Octopus, jellyfish, corals, crabs, snails"),
         ("life-prehistoric", "Prehistoric life", "Prehistoric life", "Dinosaurs, pterosaurs, mammoths, early humans"),
+    ]),
+    ("Pop culture", [
+        ("pop-films", "Films", "Film", "Classics and blockbusters, by genre"),
+        ("pop-books", "Books", "Book", "Famous novels, plays and stories, with plots"),
+        ("pop-comics", "Comics", "Comic", "Landmark series and big crossover events"),
+        ("pop-games", "Video games", "Video game", "Famous games and story-driven classics"),
     ]),
     ("Knowledge", [
         ("wiki-battles", "Battles", "Battle", "Famous battles and sieges"),

@@ -259,12 +259,29 @@
           `target="_blank" rel="noopener">Wikiquote</a> · <a href="${LICENCE}" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>` : "");
     }
     // wiki: CC BY-SA asks for the source, the licence, and a note that we changed it.
-    const text = full ? it.x : wikiLead(it);
+    // Pop culture: the plot sits after "## Plot". Full view keeps it folded unless you
+    // came via "Read the plot" (revealPlot), so a search hit or See also link can't spoil it.
+    const PLOT = "\n\n## Plot\n\n";
+    let text = full ? it.x : wikiLead(it), plotHTML = "";
+    if (full && it.x.includes(PLOT)) {
+      const [before, plot] = it.x.split(PLOT);
+      text = before;
+      plotHTML = `<details class="spoiler"${revealPlot ? " open" : ""}><summary>` +
+        `<span class="sp-show">Show the plot · contains spoilers</span><span class="sp-hide">Plot</span></summary>` +
+        `<div class="prose">${proseHTML(plot)}</div></details>`;
+    }
+    // Books the app also has as a full public-domain text
+    let book = "";
+    if (it.bk) {
+      book = items.has(it.bk)
+        ? `<button class="read-book" data-id="${esc(it.bk)}">Read the full book ${ICON.arrow}</button>`
+        : `<p class="book-note">The full book is free in Driftleaf: add <b>${esc(genreInfo.get(it.bkg)?.label || "it")}</b> under Stories to read it.</p>`;
+    }
     return (it.svg ? `<figure class="chart">${it.svg}</figure>` : "") +
       (it.img ? `<figure class="photo"><img src="data/${it.img}" alt="${esc(it.t)}" loading="lazy" decoding="async">` +
         `<figcaption>Photo: <a href="${esc(it.iu || "#")}" target="_blank" rel="noopener">${esc(it.ia || "Wikimedia Commons")}</a>` +
         ` · ${esc(it.il || "")}</figcaption></figure>` : "") +
-      '<div class="prose">' + proseHTML(text) + "</div>" +
+      '<div class="prose">' + proseHTML(text) + "</div>" + plotHTML + book +
       `<span class="source">Adapted from <a href="${wikiURL(it)}" target="_blank" rel="noopener">Wikipedia</a> · ` +
       `<a href="${LICENCE}" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>`;
   }
@@ -275,6 +292,7 @@
     const p = state.pos[it.id];
     if (it.type === "story") return p ? `Continue · ${p.pct}%` : "Start reading";
     if (it.type === "poem") return `Read the whole poem`;
+    if (it.x.includes("\n\n## Plot\n\n")) return "Read the plot · spoilers";
     return "Read the history";
   }
 
@@ -304,7 +322,9 @@
     const al = el.querySelector(".author-link");
     if (al) al.onclick = (e) => { e.preventDefault(); searchFor(it.a); };
     const kr = el.querySelector(".keep-reading");
-    if (kr) kr.onclick = () => openReader(it);
+    if (kr) kr.onclick = () => openReader(it, "more");
+    const rb = el.querySelector(".read-book");
+    if (rb) rb.onclick = () => { const b = items.get(rb.dataset.id); if (b) openReader(b, "link"); };
     wireSeeAlso(el);
     if (mode === "reader") wireReactions(el, it);
     return el;
@@ -319,7 +339,8 @@
   const SEE_ALSO = 4;
   function seeAlsoHTML(it) {
     // best first, but at most 2 from one genre while others are waiting (Waterloo: places AND Wellington)
-    const all = (it.r || []).map((id) => items.get(id)).filter((x) => x && x.id !== it.id);
+    const all = (it.r || []).map((id) => items.get(id))
+      .filter((x, i, arr) => x && x.id !== it.id && x.t !== it.t && arr.findIndex((y) => y && y.t === x.t) === i);
     const per = {}, targets = [];
     for (const x of all) if (targets.length < SEE_ALSO && (per[x.g] = (per[x.g] || 0) + 1) <= 2) targets.push(x);
     for (const x of all) if (targets.length < SEE_ALSO && !targets.includes(x)) targets.push(x);
@@ -900,6 +921,7 @@
     }, 200);
   });
 
+  let revealPlot = false;  // true only when the reader was opened with "Read the plot"
   const trail = [];        // cards you followed links from, newest last
   let readerItem = null;
   // how: "link" (followed a See also link), "back" (walking the trail back), or undefined (fresh open)
@@ -908,6 +930,7 @@
     if (how === "link" && current === "reader" && readerItem) trail.push(readerItem);
     else if (!how || current !== "reader") trail.length = 0;
     readerItem = it;
+    revealPlot = how === "more";
     const prev = trail[trail.length - 1];
     $("#reader-back").textContent = prev ? `← ${prev.t.length > 28 ? prev.t.slice(0, 27) + "…" : prev.t}` : "← Back";
     readingId = null;
