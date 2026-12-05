@@ -3,6 +3,10 @@
 An offline-first reading deck: poems, stories, quotes and bite-size history, one at a time. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
 
 ## Features
+- **Four areas** on launch: **Mind** (everything below), **Rest**, and Body / Play (coming soon). Tap the logo to come back.
+- **Rest** (`rest.js`): soundscapes generated on the phone (rain, ocean, wind, stream, fire, brown/pink/white noise) plus two CC0 whale recordings, mixed into one seamless loop that keeps playing with the screen locked, with a sleep timer that fades out; a journal with ~80 prompts (entries stay on the device, export to a text file); *Read to me* — poems and short stories from Mind read slowly by the phone's own voice on a dim night screen; story-prompt generator.
+
+### Mind
 - **Genre picker** on launch. Only the genres you pick are downloaded, and each one is saved for offline use.
   - Poetry: short poems, sonnets, lyric poems, narrative poems (PoetryDB)
   - Stories: short stories (<50 pages), novellas (50–100), novels (100+) (Project Gutenberg)

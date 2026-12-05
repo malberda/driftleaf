@@ -1154,6 +1154,7 @@
     if (view === "home") { picked.clear(); state.genres.forEach((g) => picked.add(g)); openSection = null; renderHome(); }
     if (view === "library") renderLibrary();
     if (view === "downloads") renderDownloads();
+    if (view === "rest") window.DriftleafRest?.open();
     if (view === "search") runSearch();
     if (view === "feed" && state.current != null) {
       const id = state.current;
@@ -1172,19 +1173,45 @@
       else show(t.dataset.view);
     })
   );
-  $("#brand").onclick = () => show("home");
+  $("#brand").onclick = () => show("realms");
   $("#btn-genres").onclick = () => show("home");
 
   // =====================================================================
   // Boot
   // =====================================================================
+  // ---------------------------------------------------------------------
+  // Realms: Mind (everything above) / Body / Rest / Play. Rest lives in rest.js
+  // and borrows Mind's downloaded poems and stories through window.Driftleaf.
+  // ---------------------------------------------------------------------
+  let markReady;
+  const ready = new Promise((r) => (markReady = r));
+  window.Driftleaf = {
+    show,
+    genreLabel: (gid) => genreInfo.get(gid)?.label,
+    async readables() {
+      await ready;
+      const byGenre = {};
+      for (const it of items.values()) if (it.type === "poem" || it.type === "story") (byGenre[it.g] ||= []).push(it);
+      const liked = Object.keys(state.likes).map((id) => items.get(id)).filter((it) => it && it.type === "poem");
+      return { byGenre, liked };
+    },
+    async storyText(it) {
+      const res = await cachedFetch(textURL(it));
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return (await res.text()).replace(/\r\n?/g, "\n");
+    },
+  };
+  document.querySelectorAll("[data-realm]").forEach((b) => { b.onclick = () => show(b.dataset.realm); });
+  $("#home-realms").onclick = () => show("realms");
+
   async function boot() {
     save(); // persist any migration
-    show("home");
+    show("realms");
     try {
       await loadMenu();
     } catch {
       $("#genre-groups").innerHTML = '<p class="empty">Couldn\'t reach the library.<br>Open the app once while online.</p>';
+      markReady();
       return;
     }
     renderHome();
@@ -1194,6 +1221,7 @@
     await Promise.all([...want].filter((g) => genreInfo.has(g)).map((g) => loadGenre(g).catch(() => {})));
     for (const it of items.values()) if (!hay.has(it.id)) indexForSearch(it);
     renderHome();
+    markReady();
   }
   boot();
 
