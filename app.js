@@ -1155,6 +1155,7 @@
     if (view === "library") renderLibrary();
     if (view === "downloads") renderDownloads();
     if (view === "rest") window.DriftleafRest?.open();
+    if (view === "play") window.DriftleafPlay?.open();
     if (view === "search") runSearch();
     if (view === "feed" && state.current != null) {
       const id = state.current;
@@ -1173,7 +1174,7 @@
       else show(t.dataset.view);
     })
   );
-  $("#brand").onclick = () => show("realms");
+  $("#brand").onclick = () => show(REALMS ? "realms" : "home");
   $("#btn-genres").onclick = () => show("home");
 
   // =====================================================================
@@ -1183,6 +1184,11 @@
   // Realms: Mind (everything above) / Body / Rest / Play. Rest lives in rest.js
   // and borrows Mind's downloaded poems and stories through window.Driftleaf.
   // ---------------------------------------------------------------------
+  // Mind / Body / Rest / Play. Off for now: the app is Mind only. rest.js and play.js stay in
+  // the repo but aren't loaded or cached. To bring them back: set this to true, add their
+  // <script> tags to index.html and their files to SHELL in sw.js, and restore their About
+  // credits (saved in extras/about-rest-play.html).
+  const REALMS = false;
   let markReady;
   const ready = new Promise((r) => (markReady = r));
   window.Driftleaf = {
@@ -1195,6 +1201,11 @@
       const liked = Object.keys(state.likes).map((id) => items.get(id)).filter((it) => it && it.type === "poem");
       return { byGenre, liked };
     },
+    // Listen (rest.js) shares likes / dislikes with Mind
+    reaction: (id) => (state.likes[id] ? "like" : state.dislikes[id] ? "dislike" : null),
+    react: (id, g, kind) => setReaction({ id, g }, kind),
+    likedIds: () => Object.keys(state.likes),
+    item: (id) => items.get(id) || null,
     async storyText(it) {
       const res = await cachedFetch(textURL(it));
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1203,10 +1214,11 @@
   };
   document.querySelectorAll("[data-realm]").forEach((b) => { b.onclick = () => show(b.dataset.realm); });
   $("#home-realms").onclick = () => show("realms");
+  $("#home-realms").hidden = !REALMS;
 
   async function boot() {
     save(); // persist any migration
-    show("realms");
+    show(REALMS ? "realms" : "home");
     try {
       await loadMenu();
     } catch {

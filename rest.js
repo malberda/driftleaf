@@ -668,7 +668,7 @@
   function render(arg) {
     const r = root();
     if (!r) return;
-    const pages = { home: homePage, sounds: soundsPage, journal: journalPage, entry: entryPage, read: readPage, story: storyPage };
+    const pages = { home: homePage, sounds: soundsPage, journal: journalPage, entry: entryPage, read: readPage, story: storyPage, listen: listenPage };
     (pages[page] || homePage)(r, arg);
     r.querySelectorAll("[data-go]").forEach((b) => {
       b.onclick = () => (b.dataset.go === "realms" ? window.Driftleaf.show("realms") : go(b.dataset.go));
@@ -686,10 +686,12 @@
       <div class="rest-tiles">
         <button class="rest-tile" data-go="sounds"><span class="rt-name">Soundscapes</span>
           <span class="rt-blurb">Rain, ocean, wind, fire, whale song. Mix them, set a sleep timer.</span></button>
+        <button class="rest-tile" data-go="listen"><span class="rt-name">Listen</span>
+          <span class="rt-blurb">Poems and short stories read by real people. Like, skip, or save some for the flight.</span></button>
         <button class="rest-tile" data-go="journal"><span class="rt-name">Journal</span>
           <span class="rt-blurb">A prompt to write to. Kept on this phone only${n ? ` · ${n} ${n === 1 ? "entry" : "entries"}` : ""}.</span></button>
-        <button class="rest-tile" data-go="read"><span class="rt-name">Read to me</span>
-          <span class="rt-blurb">Poems and short stories read slowly aloud, with a night screen.</span></button>
+        <button class="rest-tile" data-go="read"><span class="rt-name">Computer voice</span>
+          <span class="rt-blurb">Any downloaded poem or story read by your phone's built-in voice, with a night screen.</span></button>
         <button class="rest-tile" data-go="story"><span class="rt-name">Story prompts</span>
           <span class="rt-blurb">A spark for a short story when you feel like writing one.</span></button>
       </div>`;
@@ -891,9 +893,376 @@
     $("#s-write").onclick = () => go("entry", { prompt: p });
   }
 
+
+  // =====================================================================
+  // Listen: poems and short stories read by people (LibriVox, public domain)
+  // =====================================================================
+  // The index (data/audio.json, built by scripts/fetch_audio.py) lists which items have a
+  // recording; the MP3s stream from the Internet Archive, or play from this phone once saved.
+  const AUDIO_CACHE = "driftleaf-audio";
+  let audioIndex = null;
+  const heard = new Set(load("driftleaf.heard", []));
+  const saveHeard = () => store("driftleaf.heard", [...heard].slice(-3000));
+  st.savedSizes ||= {};
+  st.readerPick ||= {};
+
+  async function loadIndex() {
+    if (audioIndex) return audioIndex;
+    const url = "data/audio.json";
+    try {                                             // network first, so new recordings show up
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) throw 0;
+      if ("caches" in window) (await caches.open(DATA_CACHE)).put(url, res.clone());
+      audioIndex = await res.json();
+    } catch {
+      const hit = "caches" in window && (await caches.match(url));
+      audioIndex = hit ? await hit.json() : {};
+    }
+    return audioIndex;
+  }
+  const recOf = (id) => {
+    const v = audioIndex[id];
+    return v.rec[(st.readerPick[id] || 0) % v.rec.length];
+  };
+  const partsOf = (rec) => rec.parts || [{ u: rec.u, s: rec.s }];
+  const isSaved = (id) => partsOf(recOf(id)).every((p) => st.savedSizes[p.u]);
+  const fmtTime = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const fmtMin = (s) => (s < 90 ? "1 min" : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
+  const fmtMB = (b) => (b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB");
+
+  function listenPool(includeHeard) {
+    const D = window.Driftleaf, offline = navigator.onLine === false;
+    return Object.keys(audioIndex).filter((id) => {
+      const v = audioIndex[id];
+      return (st.listenKind === "all" || !st.listenKind || v.k === st.listenKind) &&
+        (includeHeard || !heard.has(id)) && D.reaction(id) !== "dislike" && (!offline || isSaved(id));
+    });
+  }
+  function pickListen(notId) {
+    const pool = listenPool(false).filter((id) => id !== notId);
+    if (!pool.length) return null;
+    // authors you've liked come up more often (as in Mind)
+    const liked = {};
+    for (const id of window.Driftleaf.likedIds()) { const v = audioIndex[id]; if (v) liked[v.a] = (liked[v.a] || 0) + 1; }
+    const w = pool.map((id) => 1 + 2 * Math.min(liked[audioIndex[id].a] || 0, 5));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < pool.length; i++) if ((r -= w[i]) <= 0) return pool[i];
+    return pool[pool.length - 1];
+  }
+
+  // ---- player
+  const voice = new Audio();
+  voice.preload = "auto";
+  voice.setAttribute("playsinline", "");
+  let lp = { id: null, part: 0, urls: [], playing: false, deadline: 0 };
+  async function srcFor(url) {
+    if ("caches" in window && st.savedSizes[url]) {
+      const hit = await (await caches.open(AUDIO_CACHE)).match(url);
+      if (hit) return URL.createObjectURL(await hit.blob());
+    }
+    return url;
+  }
+  // Volume. Most browsers honour <audio>.volume; iOS ignores it (always 1). There, recordings
+  // up to LEVEL_MAX seconds are decoded and re-rendered at the chosen level, which also evens
+  // out loud and quiet readers. Longer stories would need hundreds of MB to decode, so on iOS
+  // they follow the phone's volume buttons.
+  const canSetVolume = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch { return false; } })();
+  const LEVEL_MAX = 720;
+  st.listenVolume ??= 70;
+  async function levelled(url) {
+    const bytes = await (await fetch(url)).arrayBuffer();
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new AC(1, SR, SR);
+    const buf = await new Promise((ok, no) => ctx.decodeAudioData(bytes, ok, no));
+    const chans = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
+    const ratio = buf.sampleRate / SR, n = Math.floor(buf.length / ratio), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {                   // mix to mono and resample
+      const p = i * ratio, j = Math.floor(p), t = p - j;
+      let v = 0;
+      for (const ch of chans) v += (ch[j] || 0) * (1 - t) + (ch[j + 1] || 0) * t;
+      out[i] = v / chans.length;
+    }
+    // Speech level: measure only the louder half of the recording (skip pauses), then scale.
+    const blk = Math.round(SR * 0.05), rms = [];
+    for (let i = 0; i + blk <= n; i += blk) { let q = 0; for (let j = i; j < i + blk; j++) q += out[j] * out[j]; rms.push(Math.sqrt(q / blk)); }
+    rms.sort((a, b) => a - b);
+    const speech = rms.slice(Math.floor(rms.length / 2)).reduce((a, b) => a + b, 0) / Math.max(1, Math.ceil(rms.length / 2));
+    const k = (0.16 * (st.listenVolume / 100) ** 1.6) / (speech || 1);
+    for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * k * 1.2) / 1.2;
+    return URL.createObjectURL(wav(out));
+  }
+  async function prepare(id) {                      // set the source ahead of the tap (iOS)
+    lp.urls.forEach((u) => u.startsWith("blob:") && URL.revokeObjectURL(u));
+    const rec = recOf(id);
+    let urls = await Promise.all(partsOf(rec).map((p) => srcFor(p.u)));
+    let level = false;
+    if (!canSetVolume && rec.s <= LEVEL_MAX) {
+      try {
+        const done = await Promise.all(urls.map(levelled));
+        urls.forEach((u) => u.startsWith("blob:") && URL.revokeObjectURL(u));
+        urls = done; level = true;
+      } catch {}                                     // offline and not saved: play as is
+    }
+    lp = { ...lp, id, part: 0, urls, level };
+    voice.src = lp.urls[0];
+    voice.volume = canSetVolume ? st.listenVolume / 100 : 1;
+    listenMedia();
+  }
+  async function setListenVolume(v) {
+    st.listenVolume = v; saveSt();
+    if (canSetVolume) { voice.volume = v / 100; return; }
+    if (!lp.id || !lp.level) return;                 // long story on iOS: phone buttons
+    const was = !voice.paused, part = lp.part, t = voice.currentTime;
+    voice.pause();
+    await prepare(lp.id);
+    if (part) { lp.part = part; voice.src = lp.urls[part]; }
+    voice.addEventListener("loadedmetadata", () => { try { voice.currentTime = t; } catch {} }, { once: true });
+    if (was) voice.play().catch(() => {});
+  }
+  function togglePlay() {
+    if (!lp.id) return;
+    if (voice.paused) {
+      if (st.listenTimer && !lp.deadline) lp.deadline = Date.now() + st.listenTimer * 60000;
+      voice.play().catch(() => {});
+    } else voice.pause();
+  }
+  voice.addEventListener("play", () => { lp.playing = true; listenUI(); });
+  voice.addEventListener("pause", () => { lp.playing = false; listenUI(); });
+  voice.addEventListener("timeupdate", () => listenUI(true));
+  voice.addEventListener("ended", () => {
+    if (lp.part < lp.urls.length - 1) {              // next part of a multi-part story
+      lp.part++;
+      voice.src = lp.urls[lp.part];
+      voice.play().catch(() => {});
+      return;
+    }
+    if (lp.deadline && Date.now() >= lp.deadline) { lp.deadline = 0; listenUI(); return; }   // sleep timer
+    if (st.autoplay) listenAdvance(null, true);
+  });
+  function listenMedia() {
+    if (!("mediaSession" in navigator) || !lp.id) return;
+    const v = audioIndex[lp.id];
+    navigator.mediaSession.metadata = new MediaMetadata({ title: v.t, artist: v.a, album: "Read by " + recOf(lp.id).r,
+      artwork: [{ src: "icons/icon-512.png", sizes: "512x512", type: "image/png" }] });
+    navigator.mediaSession.setActionHandler("play", () => voice.play().catch(() => {}));
+    navigator.mediaSession.setActionHandler("pause", () => voice.pause());
+    try { navigator.mediaSession.setActionHandler("nexttrack", () => listenAdvance(null, true)); } catch {}
+  }
+  function elapsed() {
+    const parts = partsOf(recOf(lp.id));
+    return parts.slice(0, lp.part).reduce((a, p) => a + p.s, 0) + (voice.currentTime || 0);
+  }
+  function listenUI(timeOnly) {
+    if (page !== "listen" || !lp.id) return;
+    const total = recOf(lp.id).s, t = elapsed();
+    const bar = $("#l-bar div"), time = $("#l-time"), btn = $("#l-play");
+    if (bar) bar.style.width = Math.min(100, (100 * t) / total) + "%";
+    if (time) time.textContent = `${fmtTime(t)} / ${fmtTime(total)}`;
+    if (timeOnly) return;
+    if (btn) { btn.innerHTML = lp.playing ? ICON_PAUSE : ICON_PLAY; btn.setAttribute("aria-label", lp.playing ? "Pause" : "Play"); }
+    const tl = $("#l-timer-left");
+    if (tl) tl.textContent = lp.deadline ? `Stops after this one if past ${new Date(lp.deadline).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "";
+  }
+  const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
+
+  // like / dislike / next — like the Mind deck
+  async function listenAdvance(kind, keepPlaying) {
+    const id = lp.id;
+    if (id) {
+      if (kind) window.Driftleaf.react(id, audioIndex[id].g, kind);
+      heard.add(id); saveHeard();
+    }
+    const wasPlaying = keepPlaying || lp.playing;
+    voice.pause();
+    const next = pickListen(id);
+    st.listenCur = next; saveSt();
+    lp.id = null;
+    if (next) await prepare(next);
+    renderListenCard();
+    if (next && wasPlaying) voice.play().catch(() => {});
+  }
+
+  // ---- saving for offline
+  let saving = 0;
+  async function saveRecording(id, onProgress) {
+    const c = await caches.open(AUDIO_CACHE);
+    for (const p of partsOf(recOf(id))) {
+      if (st.savedSizes[p.u]) continue;
+      const res = await fetch(p.u);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      await c.put(p.u, new Response(blob, { headers: { "Content-Type": "audio/mpeg" } }));
+      st.savedSizes[p.u] = blob.size;
+      saveSt();
+      onProgress?.();
+    }
+  }
+  async function deleteRecording(id) {
+    const c = await caches.open(AUDIO_CACHE);
+    for (const v of audioIndex[id].rec) for (const p of partsOf(v)) { await c.delete(p.u); delete st.savedSizes[p.u]; }
+    saveSt();
+  }
+  function savedItems() {
+    return Object.keys(audioIndex).filter((id) => audioIndex[id].rec.some((r) => partsOf(r).some((p) => st.savedSizes[p.u])));
+  }
+  const savedBytes = (id) => audioIndex[id].rec.reduce((a, r) => a + partsOf(r).reduce((b, p) => b + (st.savedSizes[p.u] || 0), 0), 0);
+
+  async function listenPage(r) {
+    r.innerHTML = '<button class="back" data-go="home">← Rest</button><h2 class="realm-title">Listen</h2><p class="empty">Loading…</p>';
+    r.querySelector("[data-go]").onclick = () => go("home");
+    await loadIndex();
+    if (page !== "listen") return;
+    const ids = Object.keys(audioIndex);
+    const nPoems = ids.filter((id) => audioIndex[id].k === "poem").length;
+    r.innerHTML = `
+      <button class="back" data-go="home">← Rest</button>
+      <h2 class="realm-title">Listen</h2>
+      <p class="realm-sub">Poems and short stories read by LibriVox volunteers: ${nPoems.toLocaleString()} poems, ${(ids.length - nPoems).toLocaleString()} stories.</p>
+      <div class="chips l-kinds">${[["all", "Everything"], ["poem", "Poems"], ["story", "Short stories"]].map(([k, l]) =>
+        `<button class="chip${(st.listenKind || "all") === k ? " on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>
+      <div id="l-card"></div>
+      <div class="deck-actions l-deck">
+        <button id="l-dislike" class="deck-btn round dislike" aria-label="Dislike"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button id="l-next" class="deck-btn pill next" aria-label="Next"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button id="l-like" class="deck-btn round like" aria-label="Like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></button>
+      </div>
+      <label class="read-rate l-vol">Volume <input id="l-volume" type="range" min="5" max="100" step="5" value="${st.listenVolume}" aria-label="Listen volume"></label>
+      ${canSetVolume ? "" : '<p class="rest-note l-vol-note">On iPhone the slider sets the level of poems and anything under 12 minutes (and evens out loud and quiet readers). Longer stories follow your phone\'s volume buttons.</p>'}
+      <label class="read-under"><input id="l-auto" type="checkbox"${st.autoplay ? " checked" : ""}> Keep playing: start the next one automatically</label>
+      <h3 class="rest-h">Sleep timer <span>(finishes the current piece)</span></h3>
+      <div class="chips">${[0, 15, 30, 45, 60].map((m) => `<button class="chip${(st.listenTimer || 0) === m ? " on" : ""}" data-lt="${m}">${m ? m + " min" : "Off"}</button>`).join("")}</div>
+      <p id="l-timer-left" class="snd-status"></p>
+      <h3 class="rest-h">For the flight</h3>
+      <button class="btn" id="l-save10">Save 10 more for offline</button>
+      <p id="l-save-status" class="snd-status"></p>
+      <details class="l-saved"><summary id="l-saved-sum"></summary><div id="l-saved-list"></div></details>
+      <p class="rest-note">Recordings by LibriVox volunteers, released into the public domain; files from the Internet Archive. Poems are about 1 MB a minute-ish, short stories 10–40 MB: they stream when you're online, and offline the deck only offers what you've saved.</p>`;
+    r.querySelector("[data-go]").onclick = () => go("home");
+    r.querySelectorAll(".chip[data-k]").forEach((c) => {
+      c.onclick = () => { st.listenKind = c.dataset.k; saveSt(); listenPage(r).then(() => listenAdvance(null, false)); };
+    });
+    r.querySelectorAll(".chip[data-lt]").forEach((c) => {
+      c.onclick = () => {
+        st.listenTimer = Number(c.dataset.lt); saveSt();
+        lp.deadline = st.listenTimer && lp.playing ? Date.now() + st.listenTimer * 60000 : 0;
+        r.querySelectorAll(".chip[data-lt]").forEach((x) => x.classList.toggle("on", x === c));
+        listenUI();
+      };
+    });
+    $("#l-auto").onchange = (e) => { st.autoplay = e.target.checked; saveSt(); };
+    const vol = $("#l-volume");
+    if (canSetVolume) vol.oninput = () => setListenVolume(Number(vol.value));
+    else vol.onchange = () => setListenVolume(Number(vol.value));
+    $("#l-dislike").onclick = () => listenAdvance("dislike");
+    $("#l-like").onclick = () => listenAdvance("like");
+    $("#l-next").onclick = () => listenAdvance(null);
+    $("#l-save10").onclick = saveTen;
+    if (!lp.id) {
+      const cur = st.listenCur && audioIndex[st.listenCur] && !heard.has(st.listenCur) ? st.listenCur : pickListen();
+      st.listenCur = cur; saveSt();
+      if (cur) await prepare(cur);
+    }
+    renderListenCard();
+    renderSaved();
+  }
+
+  function renderListenCard() {
+    const box = $("#l-card");
+    if (!box) return;
+    if (!lp.id) {
+      const offline = navigator.onLine === false;
+      box.innerHTML = `<div class="listen-card"><p class="empty">${offline
+        ? "You're offline and there's nothing saved here yet. Save some recordings while you're online."
+        : "You've heard everything in this list."}</p>${!offline && heard.size ? '<button class="pc-link" id="l-reset">Start over</button>' : ""}</div>`;
+      const rs = $("#l-reset");
+      if (rs) rs.onclick = () => { for (const id of listenPool(true)) heard.delete(id); saveHeard(); listenAdvance(null); };
+      return;
+    }
+    const v = audioIndex[lp.id], rec = recOf(lp.id), item = window.Driftleaf.item(lp.id);
+    const text = item?.type === "poem" ? item.l.join("\n").trim() : item?.x || "";
+    const saved = isSaved(lp.id);
+    box.innerHTML = `<div class="listen-card">
+      <p class="kind"><span>${v.k === "poem" ? "Poem" : "Short story"}</span><span class="km">${fmtMin(rec.s)}</span></p>
+      <h2>${esc(v.t)}</h2>
+      <p class="author">${esc(v.a)}</p>
+      <div class="lp-row">
+        <button id="l-play" class="lp-btn" aria-label="Play">${ICON_PLAY}</button>
+        <div class="lp-main"><div id="l-bar" class="lp-bar"><div></div></div><span id="l-time" class="lp-time"></span></div>
+      </div>
+      <p class="l-reader">Read by ${esc(rec.r)}${v.rec.length > 1 ? ` · <button class="pc-link" id="l-other">Different reader (${v.rec.length})</button>` : ""}</p>
+      <button class="l-save" id="l-save"${saved ? " disabled" : ""}>${saved ? "Saved for offline ✓" : `Save for offline · ~${fmtMB(rec.s * 8000)}`}</button>
+      ${text ? `<div class="l-text${v.k === "poem" ? " poem" : " prose"}">${esc(text).replace(/\n/g, "<br>")}</div>` : ""}
+    </div>`;
+    $("#l-play").onclick = togglePlay;
+    $("#l-bar").onclick = (e) => {                    // tap the bar to jump
+      const box2 = e.currentTarget.getBoundingClientRect(), frac = (e.clientX - box2.left) / box2.width;
+      const parts = partsOf(rec);
+      let t = frac * rec.s, i = 0;
+      while (i < parts.length - 1 && t > parts[i].s) { t -= parts[i].s; i++; }
+      if (i !== lp.part) { lp.part = i; voice.src = lp.urls[i]; }
+      voice.addEventListener("loadedmetadata", () => { voice.currentTime = t; }, { once: true });
+      try { voice.currentTime = t; } catch {}
+    };
+    const other = $("#l-other");
+    if (other) other.onclick = async () => {
+      const was = lp.playing;
+      voice.pause();
+      st.readerPick[lp.id] = ((st.readerPick[lp.id] || 0) + 1) % v.rec.length; saveSt();
+      await prepare(lp.id); renderListenCard();
+      if (was) voice.play().catch(() => {});
+    };
+    $("#l-save").onclick = async () => {
+      const b = $("#l-save"), id = lp.id;
+      b.disabled = true; b.textContent = "Saving…";
+      try { await saveRecording(id); } catch { b.disabled = false; b.textContent = "Couldn't save. Try again online"; return; }
+      if (lp.id === id) { const was = !voice.paused, t = voice.currentTime; await prepare(id); voice.currentTime = t; if (was) voice.play().catch(() => {}); }
+      renderListenCard(); renderSaved();
+    };
+    listenUI();
+  }
+
+  async function saveTen() {
+    if (saving) return;
+    const status = $("#l-save-status");
+    const ids = listenPool(false).filter((id) => !isSaved(id) && id !== lp.id);
+    const picks = [];
+    for (let i = 0; i < 10 && ids.length; i++) picks.push(ids.splice(Math.floor(Math.random() * ids.length), 1)[0]);
+    if (lp.id && !isSaved(lp.id)) picks.unshift(lp.id);
+    saving = picks.length;
+    let done = 0;
+    for (const id of picks) {
+      if (status) status.textContent = `Saving ${done + 1} of ${picks.length}: ${audioIndex[id].t}…`;
+      try { await saveRecording(id); done++; } catch { break; }
+      renderSaved();
+    }
+    saving = 0;
+    if (status) status.textContent = done === picks.length ? `Saved ${done}. They'll play with no signal.` : `Saved ${done} of ${picks.length}; the connection dropped.`;
+    renderListenCard();
+  }
+
+  function renderSaved() {
+    const sum = $("#l-saved-sum"), list = $("#l-saved-list");
+    if (!sum) return;
+    const ids = savedItems(), total = ids.reduce((a, id) => a + savedBytes(id), 0);
+    sum.textContent = ids.length ? `Saved on this phone: ${ids.length} · ${fmtMB(total)}` : "Nothing saved yet";
+    list.innerHTML = ids.map((id) => `<div class="dl-row"><div class="dx"><div class="dk">${audioIndex[id].k === "poem" ? "Poem" : "Short story"}</div>
+      <div class="dn">${esc(audioIndex[id].t)}</div><div class="dm">${esc(audioIndex[id].a)} · ${fmtMB(savedBytes(id))}</div></div>
+      <button class="dl-del" data-id="${id}">Delete</button></div>`).join("");
+    list.querySelectorAll(".dl-del").forEach((b) => {
+      b.onclick = async () => {
+        await deleteRecording(b.dataset.id);
+        if (lp.id === b.dataset.id) await prepare(lp.id);
+        renderSaved(); renderListenCard();
+      };
+    });
+  }
+
   window.DriftleafRest = {
     open() { if (!$("#rest-night")) render(); },
     home() { go("home"); },
+    _levelled: (url) => levelled(url),
+    _canSetVolume: canSetVolume,
     // test hook: render a mix without playing it
     async _render(mix, rec, fade) {
       const keep = [st.mix, st.rec];

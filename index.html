@@ -19,7 +19,7 @@
 
   <link rel="stylesheet" href="styles.css">
 </head>
-<body class="on-realms">
+<body class="on-home">
   <header class="topbar">
     <button id="brand" class="brand" aria-label="Driftleaf home">drift<span>leaf</span></button>
     <div class="topbar-right">
@@ -37,7 +37,7 @@
 
   <main id="scroller">
     <!-- Top level: Mind / Body / Rest / Play -->
-    <section id="view-realms" class="view active realms" aria-label="Driftleaf">
+    <section id="view-realms" class="view realms" aria-label="Driftleaf">
       <h2 class="realms-title">What do you need right now?</h2>
       <div class="realm-grid">
         <button class="realm r-mind" data-realm="home">
@@ -49,19 +49,22 @@
         <button class="realm r-rest" data-realm="rest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
           <span class="rn">Rest</span><span class="rb">Soundscapes, journaling, poems read aloud</span></button>
-        <button class="realm r-play" data-realm="play" disabled>
+        <button class="realm r-play" data-realm="play">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>
-          <span class="rn">Play</span><span class="rb">Sudoku, solitaire and chess puzzles</span><span class="soon">Coming soon</span></button>
+          <span class="rn">Play</span><span class="rb">Chess puzzles, sudoku, solitaire, picture logic, word search</span></button>
       </div>
       <p class="realms-foot">Everything works offline.</p>
     </section>
+
+    <!-- Play (rendered by play.js) -->
+    <section id="view-play" class="view play" aria-label="Play"></section>
 
     <!-- Rest (rendered by rest.js) -->
     <section id="view-rest" class="view rest" aria-label="Rest"></section>
 
     <!-- Home: genre picker -->
-    <section id="view-home" class="view" aria-label="Choose genres">
-      <button class="back home-back" id="home-realms">← Driftleaf</button>
+    <section id="view-home" class="view active" aria-label="Choose genres">
+      <button class="back home-back" id="home-realms" hidden>← Driftleaf</button>
       <h2 class="home-title">What would you like to read?</h2>
       <p class="home-sub">Each selection will be saved to your phone, making it available for offline reading.</p>
       <div id="genre-groups"></div>
@@ -165,12 +168,6 @@
         <dt>Star charts</dt>
         <dd>Drawn from star positions measured by ESA’s Hipparcos satellite, with constellation lines and star names from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> © 2015 Olaf Frohn, used under its <a href="licenses/d3-celestial-LICENSE.txt" target="_blank" rel="noopener">BSD licence</a>. Descriptions are adapted from Wikipedia as above.</dd>
 
-        <dt>Rest: sounds</dt>
-        <dd>Rain, ocean, wind, stream, fire and noise are generated on your phone. Whale recordings: “Whales and Dolphins, Nueva Esparta” by Wilfredo Rodríguez and “Song of Humpback Whales” by Spyrogumas, both released into the public domain (CC0) via <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>; trimmed and converted for the app.</dd>
-
-        <dt>Rest: journal &amp; prompts</dt>
-        <dd>Journal and story prompts were written for Driftleaf. Journal entries never leave your phone.</dd>
-
         <dt>Selection</dt>
         <dd>Which battles, people, places and books appear is decided by how many Wikipedia languages cover them, using data from <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0).</dd>
       </dl>
@@ -196,6 +193,5 @@
   </nav>
 
   <script src="app.js"></script>
-  <script src="rest.js"></script>
 </body>
 </html>

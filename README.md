@@ -3,8 +3,9 @@
 An offline-first reading deck: poems, stories, quotes and bite-size history, one at a time. Installable on iPhone as a home-screen web app (PWA), hosted free on GitHub Pages.
 
 ## Features
-- **Four areas** on launch: **Mind** (everything below), **Rest**, and Body / Play (coming soon). Tap the logo to come back.
-- **Rest** (`rest.js`): soundscapes generated on the phone (rain, ocean, wind, stream, fire, brown/pink/white noise) plus two CC0 whale recordings, mixed into one seamless loop that keeps playing with the screen locked, with a sleep timer that fades out; a journal with ~80 prompts (entries stay on the device, export to a text file); *Read to me* — poems and short stories from Mind read slowly by the phone's own voice on a dim night screen; story-prompt generator.
+- **Mind only for now.** Rest (`rest.js`) and Play (`play.js`) are built but switched off and not shipped: not loaded, not cached, not in About. See the `REALMS` comment in `app.js` to bring them back.
+- **Play** (`play.js`): chess puzzles (3,600 from the Lichess puzzle database, CC0, picked by `scripts/fetch_chess.py`; legal-move engine checked against standard perft counts; rating that adapts), sudoku (generated, unique solution, easy–expert), Klondike solitaire (tap to move, undo, auto-finish), picture logic / nonograms (generated, always solvable by logic), themed word search. Every game saves its progress.
+- **Rest** (`rest.js`): soundscapes generated on the phone (rain, ocean, wind, stream, fire, brown/pink/white noise) plus two CC0 whale recordings, mixed into one seamless loop that keeps playing with the screen locked, with a sleep timer that fades out; a journal with ~80 prompts (entries stay on the device, export to a text file); *Listen* — 630+ poems and 65 short stories read by LibriVox volunteers (public domain), as a like / next / dislike deck that streams or plays saved recordings offline (`scripts/fetch_audio.py` builds `data/audio.json`); *Computer voice* — poems and short stories from Mind read slowly by the phone's own voice on a dim night screen; story-prompt generator.
 
 ### Mind
 - **Genre picker** on launch. Only the genres you pick are downloaded, and each one is saved for offline use.
