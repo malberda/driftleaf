@@ -27,7 +27,10 @@
   const root = () => $("#view-rest");
   const scroller = () => $("#scroller");
   let page = "home";
+  let fromMenu = false;            // opened from Mind's menu: "Back" returns there, not to Rest
+  const toMenu = () => { fromMenu = false; stopListening(); window.Driftleaf.show("home"); };
   function go(p, arg) {
+    if (p === "home" && fromMenu) return toMenu();
     page = p;
     render(arg);
     scroller().scrollTop = 0;
@@ -672,6 +675,7 @@
     (pages[page] || homePage)(r, arg);
     r.querySelectorAll("[data-go]").forEach((b) => {
       b.onclick = () => (b.dataset.go === "realms" ? window.Driftleaf.show("realms") : go(b.dataset.go));
+      if (fromMenu && b.dataset.go === "home") b.textContent = "← Back";
     });
     updatePlayer();
   }
@@ -951,6 +955,7 @@
   }
 
   // ---- player
+  function stopListening() { try { voice.pause(); } catch {} }
   const voice = new Audio();
   voice.preload = "auto";
   voice.setAttribute("playsinline", "");
@@ -1111,6 +1116,7 @@
   async function listenPage(r) {
     r.innerHTML = '<button class="back" data-go="home">← Rest</button><h2 class="realm-title">Listen</h2><p class="empty">Loading…</p>';
     r.querySelector("[data-go]").onclick = () => go("home");
+    if (fromMenu) r.querySelector("[data-go]").textContent = "← Back";
     await loadIndex();
     if (page !== "listen") return;
     const ids = Object.keys(audioIndex);
@@ -1139,6 +1145,7 @@
       <details class="l-saved"><summary id="l-saved-sum"></summary><div id="l-saved-list"></div></details>
       <p class="rest-note">Recordings by LibriVox volunteers, released into the public domain; files from the Internet Archive. Poems are about 1 MB a minute-ish, short stories 10–40 MB: they stream when you're online, and offline the deck only offers what you've saved.</p>`;
     r.querySelector("[data-go]").onclick = () => go("home");
+    if (fromMenu) r.querySelector("[data-go]").textContent = "← Back";
     r.querySelectorAll(".chip[data-k]").forEach((c) => {
       c.onclick = () => { st.listenKind = c.dataset.k; saveSt(); listenPage(r).then(() => listenAdvance(null, false)); };
     });
@@ -1260,6 +1267,7 @@
 
   window.DriftleafRest = {
     open() { if (!$("#rest-night")) render(); },
+    openPage(p) { fromMenu = true; page = p; render(); $("#scroller").scrollTop = 0; },
     home() { go("home"); },
     _levelled: (url) => levelled(url),
     _canSetVolume: canSetVolume,

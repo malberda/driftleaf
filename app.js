@@ -581,6 +581,11 @@
     return b;
   }
 
+  function journalCount() {
+    try { const n = (JSON.parse(localStorage.getItem("driftleaf.journal")) || []).length; return n ? `${n} ${n === 1 ? "entry" : "entries"}` : "Nothing written yet"; }
+    catch { return ""; }
+  }
+
   function openHomeSection(name) {
     openSection = name;
     renderHome();
@@ -615,7 +620,36 @@
         b.onclick = () => openHomeSection(s.name);
         list.appendChild(b);
       }
-      root.appendChild(list);
+      // Listen, Journal and Story prompts live in rest.js; they open as their own screens and
+      // Back returns here. They aren't genres, so they don't count toward the download.
+      // The menu has three groups: Read (the genre sections above), Listen and Write.
+      const group = (title, grid) => {
+        const h = document.createElement("h3");
+        h.className = "menu-group";
+        h.textContent = title;
+        root.append(h, grid);
+      };
+      group("Read", list);
+      const tiles = (entries) => {
+        const grid = document.createElement("div");
+        grid.className = "sections";
+        for (const [id, name, blurb, meta] of entries) {
+          const b = document.createElement("button");
+          b.className = "section extra";
+          b.innerHTML = `<div class="sx"><div class="sn">${esc(name)}</div><div class="sb">${esc(blurb)}</div>` +
+            `<div class="sm">${esc(meta)}</div></div><span class="chev">${ICON.chevron}</span>`;
+          b.onclick = () => { show("rest"); window.DriftleafRest.openPage(id); };
+          grid.appendChild(b);
+        }
+        return grid;
+      };
+      if (window.DriftleafRest) {
+        group("Listen", tiles([["listen", "Recordings", "Poems and short stories read aloud by people (LibriVox volunteers)", "Like, skip, or save for offline"]]));
+        group("Write", tiles([
+          ["journal", "Journal", "A prompt to write to, kept on this phone", journalCount()],
+          ["story", "Story prompts", "A spark for a short story", "Write it in your journal"],
+        ]));
+      }
     } else {
       // Level 2: one section's genres
       const head = document.createElement("div");

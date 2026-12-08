@@ -3,13 +3,14 @@
      Bump VERSION whenever you change any of those files.
    - Content (data/...) lives in a separate "driftleaf-data" cache that the
      page fills as you pick genres, so app updates never wipe downloaded books. */
-const VERSION = "driftleaf-shell-v21"; // bump on shell changes
+const VERSION = "driftleaf-shell-v23"; // bump on shell changes
 const DATA_CACHE = "driftleaf-data";
 const SHELL = [
   "./",
   "index.html",
   "styles.css",
   "app.js",
+  "rest.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
