@@ -135,6 +135,7 @@
   let prefetching = false;
   async function prefetchTexts() {
     if (prefetching || !hasCache) return;
+    for (const gid of state.genres) if (state.hd?.[gid] && state.hdDone?.[gid] !== genreInfo.get(gid)?.v) saveHD(gid);
     prefetching = true;
     const status = $("#dl-status");
     try {
@@ -172,6 +173,7 @@
 
   function indexForSearch(it) {
     let body = it.type === "poem" ? it.l.join("\n") : it.type === "story" ? it.x : (it.d || it.s || "") + "\n" + it.x;
+    if (it.type === "art") body += "\n" + [it.ad, it.md, it.dt].join("\n");
     hay.set(it.id, (it.t + "\n" + (it.a || "") + "\n" + body).toLowerCase());
   }
 
@@ -232,6 +234,7 @@
   // =====================================================================
   function metaLine(it) {
     if (it.type === "story") return `${pages(it.w)} pages · ${readTime(it.w)}`;
+    if (it.type === "art") return esc(it.dt || "");
     if (it.type === "poem") { const n = nonBlank(it.l); return n > 20 ? `${n} lines` : ""; }
     return it.m ? esc(it.m) : "";
   }
@@ -245,6 +248,14 @@
     }
     if (it.type === "story") {
       return '<div class="preview clipped prose">' + proseHTML(it.x) + "</div>";
+    }
+    if (it.type === "art") {
+      return `<figure class="art-img" data-zoom style="aspect-ratio:${it.w}/${it.h}">` +
+        `<img src="data/${it.img}" alt="${esc(it.alt || it.t)}" loading="lazy" decoding="async"><span class="zoom-hint">⤢ Zoom</span></figure>` +
+        (it.md ? `<p class="art-md">${esc(it.md)}</p>` : "") +
+        (it.x ? `<div class="prose">${proseHTML(it.x)}</div>` : "") +
+        `<span class="source">Art Institute of Chicago · <a href="https://www.artic.edu/artworks/${it.id.slice(1)}" target="_blank" rel="noopener">See it at the museum</a>` +
+        ` · image CC0${it.x ? ` · description <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>` : ""}</span>`;
     }
     if (it.type === "quote") {
       // "[When Vonnegut tells his wife ...] Oh, she says ..." -> context set apart
@@ -323,6 +334,8 @@
     if (al) al.onclick = (e) => { e.preventDefault(); searchFor(it.a); };
     const kr = el.querySelector(".keep-reading");
     if (kr) kr.onclick = () => openReader(it, "more");
+    const zm = el.querySelector("[data-zoom]");
+    if (zm) zm.onclick = (e) => { e.stopPropagation(); openZoom(it); };
     const rb = el.querySelector(".read-book");
     if (rb) rb.onclick = () => { const b = items.get(rb.dataset.id); if (b) openReader(b, "link"); };
     wireSeeAlso(el);
@@ -553,10 +566,10 @@
 
   function sections() {
     const out = new Map();
-    for (const s of menu.sections || []) out.set(s.name, { name: s.name, blurb: s.blurb, groups: [] });
+    for (const s of menu.sections || []) out.set(s.name, { name: s.name, blurb: s.blurb, menu: s.menu || "read", groups: [] });
     for (const g of menu.groups) {
       const name = sectionOf(g);
-      if (!out.has(name)) out.set(name, { name, blurb: "", groups: [] });
+      if (!out.has(name)) out.set(name, { name, blurb: "", menu: "read", groups: [] });
       out.get(name).groups.push(g);
     }
     return [...out.values()].filter((s) => s.groups.length);
@@ -603,9 +616,10 @@
     if (!sec) {
       // Level 1: sections
       openSection = null;
-      const list = document.createElement("div");
-      list.className = "sections";
+      const lists = { read: document.createElement("div"), view: document.createElement("div") };
+      lists.read.className = lists.view.className = "sections";
       for (const s of secs) {
+        const list = lists[s.menu] || lists.read;
         const genres = s.groups.flatMap((g) => g.genres);
         const on = genres.filter((x) => picked.has(x.id)).length;
         const count = genres.reduce((a, x) => a + x.count, 0);
@@ -629,7 +643,8 @@
         h.textContent = title;
         root.append(h, grid);
       };
-      group("Read", list);
+      group("Read", lists.read);
+      if (lists.view.children.length) group("View", lists.view);
       const tiles = (entries) => {
         const grid = document.createElement("div");
         grid.className = "sections";
@@ -672,6 +687,7 @@
         g.appendChild(tiles);
         root.appendChild(g);
       }
+      if (sec.menu === "view") root.appendChild(hdPanel(sec.groups.flatMap((g) => g.genres)));
     }
     let n = 0, bytes = 0;
     for (const id of picked) {
@@ -1058,6 +1074,163 @@
   $("#about-back").onclick = () => show("home");
 
   // =====================================================================
+  // Art: high-resolution versions and the zoom viewer
+  // =====================================================================
+  // Card images ship with the genre. Sharp 1,600 px copies (~250 KB) are hosted with the app
+  // (data/art-hd/) and saved only for genres where you tap "Save high resolution".
+  state.hd ||= {};        // gid -> true (wanted)
+  state.hdDone ||= {};    // gid -> version fully saved
+  const HD_MB = 0.25;
+  const hdURL = (it) => new URL(`data/${it.hd}`, location.href).href;   // absolute, to match cache keys
+  const hdRunning = new Map();   // gid -> progress 0..1
+
+  async function saveHD(gid) {
+    if (!hasCache || hdRunning.has(gid)) return;
+    hdRunning.set(gid, 0);
+    renderHDPanel();
+    try {
+      await loadGenre(gid);
+      const list = (loaded.get(gid) || []).filter((it) => it.hd), c = await caches.open(DATA_CACHE), queue = [...list];
+      let done = 0;
+      const worker = async () => {
+        while (queue.length && state.hd[gid]) {
+          const it = queue.shift(), url = hdURL(it);
+          if (!(await caches.match(url))) {
+            try { const r = await fetch(url); if (r.ok) await c.put(url, r); } catch {}
+          }
+          hdRunning.set(gid, ++done / list.length);
+          renderHDPanel();
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      const missing = (await Promise.all(list.map((it) => caches.match(hdURL(it))))).filter((x) => !x).length;
+      if (state.hd[gid] && !missing) { state.hdDone[gid] = genreInfo.get(gid)?.v; save(); }
+    } finally {
+      hdRunning.delete(gid);
+      renderHDPanel();
+    }
+  }
+  async function removeHD(gid) {
+    state.hd[gid] = false; delete state.hdDone[gid]; save();
+    const c = await caches.open(DATA_CACHE);
+    await loadGenre(gid).catch(() => {});
+    await Promise.all((loaded.get(gid) || []).filter((it) => it.hd).map((it) => c.delete(hdURL(it))));
+    renderHDPanel();
+  }
+  let hdGenres = [];
+  function hdPanel(genres) {
+    hdGenres = genres;
+    const box = document.createElement("div");
+    box.className = "hd-box";
+    box.id = "hd-box";
+    setTimeout(renderHDPanel);
+    return box;
+  }
+  function renderHDPanel() {
+    const box = $("#hd-box");
+    if (!box) return;
+    box.innerHTML = `<h3>High resolution for zooming</h3>
+      <p>Picking a genre saves card-sized pictures. Save the sharp versions too to zoom into brushstrokes with no signal.</p>` + hdGenres.map((x) => {
+        const run = hdRunning.get(x.id), done = state.hdDone[x.id] === x.v;
+        const mb = x.hdBytes ? x.hdBytes / 1e6 : x.count * HD_MB;
+        const label = run !== undefined ? `Saving ${Math.round(run * 100)}%` : done ? "Saved ✓ · Remove" : state.hd[x.id] ? "Resume" : `Save · ${Math.round(mb)} MB`;
+        return `<div class="hd-row"><span>${esc(x.label)}</span><button data-hd="${x.id}" class="${done ? "done" : ""}"${run !== undefined ? " disabled" : ""}>${label}</button></div>`;
+      }).join("");
+    box.querySelectorAll("[data-hd]").forEach((b) => {
+      b.onclick = () => {
+        const gid = b.dataset.hd;
+        if (state.hdDone[gid] === genreInfo.get(gid)?.v) {
+          if (confirm(`Remove the high-resolution ${genreInfo.get(gid).label} pictures? The card pictures stay.`)) removeHD(gid);
+          return;
+        }
+        state.hd[gid] = true;
+        if (!picked.has(gid)) picked.add(gid);         // HD needs the genre itself
+        if (!state.genres.includes(gid)) { state.genres = [...state.genres, gid]; }
+        save();
+        renderHome();
+        saveHD(gid);
+      };
+    });
+  }
+
+  // Full-screen viewer: pinch / drag / double-tap / wheel to zoom.
+  async function openZoom(it) {
+    let src = `data/${it.img}`, note = "";
+    const hit = it.hd && hasCache && (await caches.match(hdURL(it)));
+    if (hit) src = URL.createObjectURL(await hit.blob());
+    else if (it.hd && navigator.onLine !== false) src = hdURL(it);
+    else if (it.hd) note = "Card-size picture. Save high resolution for this genre (Art menu) to zoom in offline.";
+    const z = document.createElement("div");
+    z.id = "zoom";
+    z.innerHTML = `<div class="z-stage"><img alt="${esc(it.alt || it.t)}"></div>
+      <button class="z-close" aria-label="Close">✕</button>
+      <div class="z-cap"><b>${esc(it.t)}</b> · ${esc(it.a)}${it.dt ? ", " + esc(it.dt) : ""}${note ? `<br><span>${esc(note)}</span>` : ""}</div>`;
+    document.body.appendChild(z);
+    const stage = z.querySelector(".z-stage"), img = z.querySelector("img");
+    const close = () => { if (src.startsWith("blob:")) URL.revokeObjectURL(src); z.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    z.querySelector(".z-close").onclick = close;
+    // geometry: the picture is fitted to the stage, then transformed
+    let vw = 0, vh = 0, fw = 0, fh = 0, s = 1, tx = 0, ty = 0;
+    const layout = () => {
+      vw = stage.clientWidth; vh = stage.clientHeight;
+      const k = Math.min(vw / it.w, vh / it.h);
+      fw = it.w * k; fh = it.h * k;
+      img.style.width = fw + "px"; img.style.height = fh + "px";
+      clamp(); apply();
+    };
+    const clamp = () => {
+      s = Math.min(8, Math.max(1, s));
+      const w = fw * s, h = fh * s;
+      tx = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, tx));
+      ty = h <= vh ? (vh - h) / 2 : Math.min(0, Math.max(vh - h, ty));
+    };
+    const apply = () => { img.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`; };
+    const zoomAt = (px, py, ns) => {
+      const r = stage.getBoundingClientRect(), x = px - r.left, y = py - r.top;
+      ns = Math.min(8, Math.max(1, ns));
+      tx = x - (x - tx) * (ns / s); ty = y - (y - ty) * (ns / s); s = ns;
+      clamp(); apply();
+    };
+    img.onload = layout;
+    img.src = src;
+    addEventListener("resize", layout);
+    setTimeout(layout);
+    const pts = new Map();
+    let pinch = null, lastTap = 0, moved = false;
+    stage.onpointerdown = (e) => {
+      stage.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      moved = false;
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s };
+      }
+    };
+    stage.onpointermove = (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 2 && pinch) {
+        const [a, b] = [...pts.values()];
+        zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+      } else if (pts.size === 1) { tx += dx; ty += dy; clamp(); apply(); }
+    };
+    stage.onpointerup = stage.onpointercancel = (e) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (e.type === "pointerup" && !moved && pts.size === 0) {
+        const now = Date.now();
+        if (now - lastTap < 320) { zoomAt(e.clientX, e.clientY, s > 1.5 ? 1 : 2.5); lastTap = 0; } else lastTap = now;
+      }
+    };
+    stage.onwheel = (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, s * Math.exp(-e.deltaY / 300)); };
+  }
+
+  // =====================================================================
   // Downloads: list what's saved on this device; delete a genre
   // =====================================================================
   // Content may also sit in the cache from before the Bloomscroll -> Driftleaf rename.
@@ -1096,7 +1269,12 @@
         const urls = (await genreItems(gid, entries)).map(assetURL).filter(Boolean);
         pct = urls.length ? Math.floor((100 * urls.filter((u) => paths.has(u)).length) / urls.length) : 100;
       }
-      out.push({ gid, info, pct, bytes: Math.max(1, Math.round((info.bytes * pct) / 100)) });
+      let hd = 0;
+      if (info.type === "art") {
+        const urls = new Set(entries.map((e) => e.req.url));
+        hd = (await genreItems(gid, entries)).filter((it) => it.hd && urls.has(hdURL(it))).length;
+      }
+      out.push({ gid, info, pct, hd, bytes: Math.max(1, Math.round((info.bytes * pct) / 100)) + hd * HD_MB * 1e6 });
     }
     return out;
   }
@@ -1125,12 +1303,13 @@
     for (const r of rows) {
       const saved = r.pct >= 100 && state.offline[r.gid] === r.info.v;
       const status = saved ? "Saved for offline" : r.info.assets ? `Partly saved · ${r.pct}%` : "Saved for offline";
+      const hdNote = r.hd ? ` · high resolution ${r.hd}/${r.info.hdCount || r.info.count}` : "";
       const row = document.createElement("div");
       row.className = "dl-row";
       row.innerHTML =
         `<div class="dx"><div class="dk">${esc(sectionName.get(r.gid) || "")}</div>` +
         `<div class="dn">${esc(r.info.label)}</div>` +
-        `<div class="dm">${fmtMB(r.bytes)} · ${status}${state.genres.includes(r.gid) ? ' · <span class="ok">reading</span>' : ""}</div></div>` +
+        `<div class="dm">${fmtMB(r.bytes)} · ${status}${hdNote}${state.genres.includes(r.gid) ? ' · <span class="ok">reading</span>' : ""}</div></div>` +
         `<button class="dl-del">Delete</button>`;
       row.querySelector(".dl-del").onclick = async () => {
         const note = state.genres.includes(r.gid) ? " It will also be removed from your reading selection." : "";
@@ -1154,8 +1333,11 @@
         if (u) keep.add(u);
       }
     }
-    const mine = new Set([`data/${gid}.json`, ...(await genreItems(gid, entries)).map(assetURL).filter(Boolean)]);
-    await Promise.all(entries.filter((e) => mine.has(e.path) && !keep.has(e.path)).map((e) => e.c.delete(e.req)));
+    const its = await genreItems(gid, entries);
+    const mine = new Set([`data/${gid}.json`, ...its.map(assetURL).filter(Boolean)]);
+    const hdUrls = new Set(its.filter((it) => it.hd).map(hdURL));
+    await Promise.all(entries.filter((e) => (mine.has(e.path) && !keep.has(e.path)) || hdUrls.has(e.req.url)).map((e) => e.c.delete(e.req)));
+    state.hd[gid] = false; delete state.hdDone[gid];
 
     // Out of the selection, and don't let boot() quietly fetch it back for old favourites.
     delete state.offline[gid];

@@ -3,7 +3,7 @@
      Bump VERSION whenever you change any of those files.
    - Content (data/...) lives in a separate "driftleaf-data" cache that the
      page fills as you pick genres, so app updates never wipe downloaded books. */
-const VERSION = "driftleaf-shell-v23"; // bump on shell changes
+const VERSION = "driftleaf-shell-v25"; // bump on shell changes
 const DATA_CACHE = "driftleaf-data";
 const SHELL = [
   "./",
@@ -35,6 +35,12 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+
+  // Other sites (museum images, LibriVox audio): the saved copy if there is one, else the network.
+  if (url.origin !== self.location.origin) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    return;
+  }
 
   // The genre menu: always try the network first so new content shows up.
   if (url.pathname.endsWith("/data/genres.json")) {

@@ -32,7 +32,9 @@ def load():
     for f in sorted(DATA.glob("*.json")):
         if f.name == "genres.json":
             continue
-        files[f.stem] = json.loads(f.read_text(encoding="utf-8"))
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        if isinstance(doc, dict) and "type" in doc and "items" in doc:   # genre files only (not audio.json etc.)
+            files[f.stem] = doc
     return files
 
 

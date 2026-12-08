@@ -2,31 +2,43 @@
  "sections": [
   {
    "name": "Poetry",
-   "blurb": "Short poems, sonnets, lyric and narrative verse"
+   "blurb": "Short poems, sonnets, lyric and narrative verse",
+   "menu": "read"
   },
   {
    "name": "Stories",
-   "blurb": "Short stories, novellas and classic novels"
+   "blurb": "Short stories, novellas and classic novels",
+   "menu": "read"
   },
   {
    "name": "Ideas",
-   "blurb": "Quotes, maxims and philosophy"
+   "blurb": "Quotes, maxims and philosophy",
+   "menu": "read"
   },
   {
    "name": "Night sky",
-   "blurb": "Constellations, stars and galaxies, with star charts"
+   "blurb": "Constellations, stars and galaxies, with star charts",
+   "menu": "read"
   },
   {
    "name": "Life",
-   "blurb": "Fungi, plants and animals, with photos"
+   "blurb": "Fungi, plants and animals, with photos",
+   "menu": "read"
   },
   {
    "name": "Pop culture",
-   "blurb": "Films, books, comics and video games, spoilers folded away"
+   "blurb": "Films, books, comics and video games, spoilers folded away",
+   "menu": "read"
+  },
+  {
+   "name": "Art",
+   "blurb": "Paintings and drawings, by genre. Tap any picture to zoom",
+   "menu": "view"
   },
   {
    "name": "Knowledge",
-   "blurb": "Battles, wars, people, politics and places"
+   "blurb": "Battles, wars, people, politics and places",
+   "menu": "read"
   }
  ],
  "groups": [
@@ -232,7 +244,7 @@
      "assets": true,
      "count": 251,
      "bytes": 12452544,
-     "v": "8e6107c60d"
+     "v": "30a38bf055"
     },
     {
      "id": "life-flowers",
@@ -243,7 +255,7 @@
      "assets": true,
      "count": 307,
      "bytes": 11304140,
-     "v": "c15ca62ed9"
+     "v": "18dbd05097"
     },
     {
      "id": "life-plants-other",
@@ -270,7 +282,7 @@
      "assets": true,
      "count": 300,
      "bytes": 11213405,
-     "v": "93592d5acc"
+     "v": "767473160b"
     },
     {
      "id": "life-birds",
@@ -281,7 +293,7 @@
      "assets": true,
      "count": 300,
      "bytes": 8377482,
-     "v": "e8bef68fb2"
+     "v": "3350ca7c36"
     },
     {
      "id": "life-herps",
@@ -292,7 +304,7 @@
      "assets": true,
      "count": 157,
      "bytes": 6056268,
-     "v": "c3b1fb6f20"
+     "v": "1a414319c0"
     },
     {
      "id": "life-fish",
@@ -336,7 +348,7 @@
      "assets": true,
      "count": 249,
      "bytes": 6785741,
-     "v": "91c82767b6"
+     "v": "9e8b6395f1"
     }
    ]
   },
@@ -352,7 +364,7 @@
      "assets": false,
      "count": 249,
      "bytes": 1391014,
-     "v": "57658b0c73"
+     "v": "64d207e260"
     },
     {
      "id": "pop-books",
@@ -362,8 +374,8 @@
      "type": "wiki",
      "assets": false,
      "count": 471,
-     "bytes": 2597943,
-     "v": "c36d98bf94"
+     "bytes": 2597946,
+     "v": "9b82cd0fcb"
     },
     {
      "id": "pop-comics",
@@ -374,7 +386,7 @@
      "assets": false,
      "count": 129,
      "bytes": 657105,
-     "v": "037f4b648b"
+     "v": "868b43be18"
     },
     {
      "id": "pop-games",
@@ -385,7 +397,78 @@
      "assets": false,
      "count": 156,
      "bytes": 817405,
-     "v": "c33e441365"
+     "v": "9a3d887c03"
+    }
+   ]
+  },
+  {
+   "label": "Art",
+   "genres": [
+    {
+     "id": "art-portraits",
+     "label": "Portraits",
+     "kind": "Portrait",
+     "blurb": "Faces from five centuries",
+     "type": "art",
+     "assets": true,
+     "count": 160,
+     "bytes": 4523803,
+     "v": "edb528c5e8"
+    },
+    {
+     "id": "art-landscapes",
+     "label": "Landscapes & seascapes",
+     "kind": "Landscape",
+     "blurb": "Fields, forests, skies, coasts and the sea",
+     "type": "art",
+     "assets": true,
+     "count": 200,
+     "bytes": 5109258,
+     "v": "29fb342f81"
+    },
+    {
+     "id": "art-religion",
+     "label": "Religion & myth",
+     "kind": "Religious & mythological art",
+     "blurb": "Saints, gods and stories",
+     "type": "art",
+     "assets": true,
+     "count": 158,
+     "bytes": 7484446,
+     "v": "7c10704c59"
+    },
+    {
+     "id": "art-everyday",
+     "label": "Everyday life & cities",
+     "kind": "Everyday life",
+     "blurb": "Rooms, streets, work and leisure",
+     "type": "art",
+     "assets": true,
+     "count": 200,
+     "bytes": 6464131,
+     "v": "7cfd2b6e1f"
+    },
+    {
+     "id": "art-stilllife",
+     "label": "Still life & flowers",
+     "kind": "Still life",
+     "blurb": "Fruit, flowers and quiet objects",
+     "type": "art",
+     "assets": true,
+     "count": 67,
+     "bytes": 1883383,
+     "v": "5e63d6286e"
+    },
+    {
+     "id": "art-animals",
+     "label": "Animals",
+     "kind": "Animal",
+     "blurb": "Horses, dogs, birds and beasts",
+     "type": "art",
+     "assets": true,
+     "count": 88,
+     "bytes": 2870332,
+     "v": "9f73c39c3d"
     }
    ]
   },
@@ -401,7 +484,7 @@
      "assets": false,
      "count": 399,
      "bytes": 693810,
-     "v": "31e343a8b8"
+     "v": "b555448959"
     },
     {
      "id": "wiki-wars",
@@ -411,8 +494,8 @@
      "type": "wiki",
      "assets": false,
      "count": 297,
-     "bytes": 725034,
-     "v": "08c4bd8ad5"
+     "bytes": 725035,
+     "v": "59d1641db8"
     },
     {
      "id": "wiki-figures",
@@ -422,8 +505,8 @@
      "type": "wiki",
      "assets": false,
      "count": 794,
-     "bytes": 1693483,
-     "v": "3b00510298"
+     "bytes": 1693481,
+     "v": "11cfa48826"
     },
     {
      "id": "wiki-politics",
@@ -445,7 +528,7 @@
      "assets": false,
      "count": 700,
      "bytes": 2615005,
-     "v": "31ed55f9d4"
+     "v": "afd36519af"
     }
    ]
   }

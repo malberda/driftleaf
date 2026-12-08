@@ -17,8 +17,12 @@ SECTIONS = {
     "Night sky": "Constellations, stars and galaxies, with star charts",
     "Life": "Fungi, plants and animals, with photos",
     "Pop culture": "Films, books, comics and video games, spoilers folded away",
+    "Art": "Paintings and drawings, by genre. Tap any picture to zoom",
     "Knowledge": "Battles, wars, people, politics and places",
 }
+
+# Which menu group a section sits in (default "read").
+MENU = {"Art": "view"}
 
 GROUPS = [
     ("Poetry", [
@@ -66,6 +70,14 @@ GROUPS = [
         ("pop-comics", "Comics", "Comic", "Landmark series and big crossover events"),
         ("pop-games", "Video games", "Video game", "Famous games and story-driven classics"),
     ]),
+    ("Art", [
+        ("art-portraits", "Portraits", "Portrait", "Faces from five centuries"),
+        ("art-landscapes", "Landscapes & seascapes", "Landscape", "Fields, forests, skies, coasts and the sea"),
+        ("art-religion", "Religion & myth", "Religious & mythological art", "Saints, gods and stories"),
+        ("art-everyday", "Everyday life & cities", "Everyday life", "Rooms, streets, work and leisure"),
+        ("art-stilllife", "Still life & flowers", "Still life", "Fruit, flowers and quiet objects"),
+        ("art-animals", "Animals", "Animal", "Horses, dogs, birds and beasts"),
+    ]),
     ("Knowledge", [
         ("wiki-battles", "Battles", "Battle", "Famous battles and sieges"),
         ("wiki-wars", "Wars", "War", "Wars, civil wars, revolutions"),
@@ -92,14 +104,15 @@ def main():
             if doc["type"] == "story":
                 size += sum((DATA / "texts" / f"{it['id']}.txt").stat().st_size for it in doc["items"])
             size += sum((DATA / it["img"]).stat().st_size for it in doc["items"] if "img" in it)
+            hd = [it.get("hb", 0) for it in doc["items"] if it.get("hd")]
             out.append({"id": gid, "label": name, "kind": kind, "blurb": blurb, "type": doc["type"],
-                        "assets": assets,
+                        "assets": assets, **({"hdBytes": sum(hd), "hdCount": len(hd)} if hd else {}),
                         "count": len(doc["items"]), "bytes": size,
                         "v": hashlib.sha1(raw).hexdigest()[:10]})
             print(f"{gid:18} {len(doc['items']):>5} items  {size / 1e6:6.1f} MB")
         if out:
             groups.append({"label": label, "genres": out})
-    sections = [{"name": k, "blurb": v} for k, v in SECTIONS.items()
+    sections = [{"name": k, "blurb": v, "menu": MENU.get(k, "read")} for k, v in SECTIONS.items()
                 if any(g["label"].split(" · ")[0] == k for g in groups)]
     (DATA / "genres.json").write_text(json.dumps({"sections": sections, "groups": groups}, ensure_ascii=False, indent=1), encoding="utf-8")
 
