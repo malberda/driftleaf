@@ -466,7 +466,7 @@
 
   function doneEl() {
     const el = document.createElement("div");
-    el.className = "done";
+    el.className = "deck-done";
     el.innerHTML = "<h2>You've read everything here.</h2><p>Add more genres, or start these over.<br>Your likes and dislikes are kept.</p>" +
       '<button class="btn" data-a="genres">Choose genres</button><br><br><button class="back" data-a="reset">Start over</button>';
     el.querySelector('[data-a="genres"]').onclick = () => show("home");
@@ -1134,7 +1134,7 @@
         const run = hdRunning.get(x.id), done = state.hdDone[x.id] === x.v;
         const mb = x.hdBytes ? x.hdBytes / 1e6 : x.count * HD_MB;
         const label = run !== undefined ? `Saving ${Math.round(run * 100)}%` : done ? "Saved ✓ · Remove" : state.hd[x.id] ? "Resume" : `Save · ${Math.round(mb)} MB`;
-        return `<div class="hd-row"><span>${esc(x.label)}</span><button data-hd="${x.id}" class="${done ? "done" : ""}"${run !== undefined ? " disabled" : ""}>${label}</button></div>`;
+        return `<div class="hd-row"><span>${esc(x.label)}</span><button data-hd="${x.id}" class="${done ? "hd-saved" : ""}"${run !== undefined ? " disabled" : ""}>${label}</button></div>`;
       }).join("");
     box.querySelectorAll("[data-hd]").forEach((b) => {
       b.onclick = () => {

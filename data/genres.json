@@ -244,7 +244,7 @@
      "assets": true,
      "count": 251,
      "bytes": 12452544,
-     "v": "30a38bf055"
+     "v": "8e6107c60d"
     },
     {
      "id": "life-flowers",
@@ -255,7 +255,7 @@
      "assets": true,
      "count": 307,
      "bytes": 11304140,
-     "v": "18dbd05097"
+     "v": "c15ca62ed9"
     },
     {
      "id": "life-plants-other",
@@ -282,7 +282,7 @@
      "assets": true,
      "count": 300,
      "bytes": 11213405,
-     "v": "767473160b"
+     "v": "93592d5acc"
     },
     {
      "id": "life-birds",
@@ -293,7 +293,7 @@
      "assets": true,
      "count": 300,
      "bytes": 8377482,
-     "v": "3350ca7c36"
+     "v": "e8bef68fb2"
     },
     {
      "id": "life-herps",
@@ -304,7 +304,7 @@
      "assets": true,
      "count": 157,
      "bytes": 6056268,
-     "v": "1a414319c0"
+     "v": "c3b1fb6f20"
     },
     {
      "id": "life-fish",
@@ -348,7 +348,7 @@
      "assets": true,
      "count": 249,
      "bytes": 6785741,
-     "v": "9e8b6395f1"
+     "v": "91c82767b6"
     }
    ]
   },
@@ -364,7 +364,7 @@
      "assets": false,
      "count": 249,
      "bytes": 1391014,
-     "v": "64d207e260"
+     "v": "b9febc969f"
     },
     {
      "id": "pop-books",
@@ -374,8 +374,8 @@
      "type": "wiki",
      "assets": false,
      "count": 471,
-     "bytes": 2597946,
-     "v": "9b82cd0fcb"
+     "bytes": 2597943,
+     "v": "43a3355fb3"
     },
     {
      "id": "pop-comics",
@@ -386,7 +386,7 @@
      "assets": false,
      "count": 129,
      "bytes": 657105,
-     "v": "868b43be18"
+     "v": "d070fd91a3"
     },
     {
      "id": "pop-games",
@@ -397,7 +397,7 @@
      "assets": false,
      "count": 156,
      "bytes": 817405,
-     "v": "9a3d887c03"
+     "v": "befb0c7377"
     }
    ]
   },
@@ -411,9 +411,11 @@
      "blurb": "Faces from five centuries",
      "type": "art",
      "assets": true,
+     "hdBytes": 18155206,
+     "hdCount": 100,
      "count": 160,
-     "bytes": 4523803,
-     "v": "edb528c5e8"
+     "bytes": 4527492,
+     "v": "f8068f0313"
     },
     {
      "id": "art-landscapes",
@@ -422,9 +424,11 @@
      "blurb": "Fields, forests, skies, coasts and the sea",
      "type": "art",
      "assets": true,
+     "hdBytes": 25480204,
+     "hdCount": 170,
      "count": 200,
-     "bytes": 5109258,
-     "v": "29fb342f81"
+     "bytes": 5115511,
+     "v": "05c3bc2e44"
     },
     {
      "id": "art-religion",
@@ -433,9 +437,11 @@
      "blurb": "Saints, gods and stories",
      "type": "art",
      "assets": true,
+     "hdBytes": 17021784,
+     "hdCount": 87,
      "count": 158,
-     "bytes": 7484446,
-     "v": "7c10704c59"
+     "bytes": 7487660,
+     "v": "8d80aa646a"
     },
     {
      "id": "art-everyday",
@@ -444,9 +450,11 @@
      "blurb": "Rooms, streets, work and leisure",
      "type": "art",
      "assets": true,
+     "hdBytes": 25095596,
+     "hdCount": 138,
      "count": 200,
-     "bytes": 6464131,
-     "v": "7cfd2b6e1f"
+     "bytes": 6469229,
+     "v": "581d4dd3c8"
     },
     {
      "id": "art-stilllife",
@@ -455,9 +463,11 @@
      "blurb": "Fruit, flowers and quiet objects",
      "type": "art",
      "assets": true,
+     "hdBytes": 9407684,
+     "hdCount": 58,
      "count": 67,
-     "bytes": 1883383,
-     "v": "5e63d6286e"
+     "bytes": 1885526,
+     "v": "4d76fb7a2f"
     },
     {
      "id": "art-animals",
@@ -466,9 +476,11 @@
      "blurb": "Horses, dogs, birds and beasts",
      "type": "art",
      "assets": true,
+     "hdBytes": 11702078,
+     "hdCount": 64,
      "count": 88,
-     "bytes": 2870332,
-     "v": "9f73c39c3d"
+     "bytes": 2872691,
+     "v": "40bfad55b3"
     }
    ]
   },
@@ -484,7 +496,7 @@
      "assets": false,
      "count": 399,
      "bytes": 693810,
-     "v": "b555448959"
+     "v": "4f8827cedc"
     },
     {
      "id": "wiki-wars",
@@ -494,8 +506,8 @@
      "type": "wiki",
      "assets": false,
      "count": 297,
-     "bytes": 725035,
-     "v": "59d1641db8"
+     "bytes": 725036,
+     "v": "8ff5ffc970"
     },
     {
      "id": "wiki-figures",
@@ -506,7 +518,7 @@
      "assets": false,
      "count": 794,
      "bytes": 1693481,
-     "v": "11cfa48826"
+     "v": "5bf6588d9f"
     },
     {
      "id": "wiki-politics",
@@ -528,7 +540,7 @@
      "assets": false,
      "count": 700,
      "bytes": 2615005,
-     "v": "afd36519af"
+     "v": "6dfb801b73"
     }
    ]
   }
