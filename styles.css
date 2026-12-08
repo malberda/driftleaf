@@ -305,7 +305,9 @@ body:not(.on-feed) #progress { display: none; }
 .section .chev { position: absolute; top: 14px; right: 8px; color: var(--muted); display: grid; place-items: center; }
 .menu-group { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
 .menu-group:first-child { margin-top: 2px; }
-.sections > .section:only-child { grid-column: span 2; }
+/* Odd number of tiles: the first spans the row (Read: Poetry, the heart of the app; Listen: its one tile) */
+.sections > .section:first-child:nth-last-child(odd) { grid-column: span 2; }
+.sections > .section:first-child:nth-last-child(odd) .sn { font-size: 21px; }
 .section.extra { background: color-mix(in srgb, #6f7fc4 9%, var(--card)); border-color: color-mix(in srgb, #6f7fc4 28%, var(--line)); }
 .section .chev svg { width: 18px; height: 18px; }
 .section-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }
