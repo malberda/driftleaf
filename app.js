@@ -1067,6 +1067,7 @@
   };
   $("#btn-about").onclick = () => show("about");
   $("#btn-downloads").onclick = () => show("downloads");
+  $("#btn-library").onclick = () => show("library");
   $("#downloads-back").onclick = () => show("home");
   // Select / clear every genre in every section (the summary below shows what that costs to download)
   $("#btn-pick-all").onclick = () => { for (const id of genreInfo.keys()) picked.add(id); renderHome(); };
