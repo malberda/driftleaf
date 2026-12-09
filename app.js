@@ -451,7 +451,12 @@
   const undoStack = [];
   const ANIM = 380;
 
+  // Like / Next / Dislike are greyed out when there's no card to act on.
+  function syncDeckButtons() {
+    for (const b of ["#btn-like", "#btn-dislike", "#btn-next"]) $(b).disabled = state.current == null;
+  }
   function enter(el, fromClass) {
+    syncDeckButtons();
     el.classList.add(fromClass);
     stage.appendChild(el);
     void el.offsetWidth; // commit the start position, then animate to rest
@@ -467,6 +472,12 @@
   function doneEl() {
     const el = document.createElement("div");
     el.className = "deck-done";
+    if (!state.genres.length) {
+      el.innerHTML = "<h2>Nothing selected yet.</h2><p>Choose some poems, stories or art<br>and they'll be dealt here.</p>" +
+        '<button class="btn" data-a="genres">Choose what to read</button>';
+      el.querySelector('[data-a="genres"]').onclick = () => show("home");
+      return el;
+    }
     el.innerHTML = "<h2>You've read everything here.</h2><p>Add more genres, or start these over.<br>Your likes and dislikes are kept.</p>" +
       '<button class="btn" data-a="genres">Choose genres</button><br><br><button class="back" data-a="reset">Start over</button>';
     el.querySelector('[data-a="genres"]').onclick = () => show("home");
@@ -524,7 +535,7 @@
     undoStack.length = 0;
     const it = items.get(state.current);
     const ok = it && state.genres.includes(it.g) && !seen.has(it.id) && !state.dislikes[it.id];
-    if (ok) { topEl = cardEl(it, "deck"); stage.appendChild(topEl); updateProgress(); }
+    if (ok) { topEl = cardEl(it, "deck"); stage.appendChild(topEl); updateProgress(); syncDeckButtons(); }
     else dealNext("from-back");
   }
 
@@ -698,13 +709,20 @@
     }
     $("#home-summary").textContent = picked.size
       ? `${n.toLocaleString()} pieces` + (bytes ? ` · ${fmtMB(bytes)} to download` : " · all saved offline")
-      : "Choose at least one";
-    $("#btn-start").disabled = !picked.size;
-    $("#btn-start").textContent = state.genres.length ? "Continue reading" : "Start reading";
+      : "Nothing selected · your likes and history are still here";
+    $("#btn-start").disabled = false;
+    $("#btn-start").textContent = !picked.size ? "Go to your library"
+      : state.genres.length ? "Continue reading" : "Start reading";
   }
 
   $("#btn-start").onclick = async () => {
     const btn = $("#btn-start");
+    if (!picked.size) {
+      // Nothing chosen: clear the deck and open the library.
+      if (state.genres.length) { state.genres = []; save(); resetDeck(); }
+      show("library");
+      return;
+    }
     btn.disabled = true;
     btn.textContent = "Loading…";
     const chosen = [...picked].filter((g) => genreInfo.has(g));
@@ -1374,6 +1392,7 @@
     if (view === "rest") window.DriftleafRest?.open();
     if (view === "play") window.DriftleafPlay?.open();
     if (view === "search") runSearch();
+    if (view === "feed" && !state.genres.length && !stage.querySelector(".deck-done")) resetDeck();
     if (view === "feed" && state.current != null) {
       const id = state.current;
       if (seen.has(id) || state.dislikes[id]) { leave(topEl, "to-above"); dealNext("from-back"); }

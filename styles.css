@@ -113,6 +113,7 @@ main {
   transition: transform .12s, background .2s;
 }
 .deck-btn:active { transform: scale(.9); }
+.deck-btn:disabled { opacity: .35; box-shadow: none; pointer-events: none; }
 .deck-btn.round { width: 58px; height: 58px; border-radius: 50%; }
 .deck-btn.round svg { width: 26px; height: 26px; stroke-width: 2.2; }
 .deck-btn.dislike { color: var(--nope); }
