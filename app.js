@@ -115,7 +115,9 @@
     const doc = await res.json();
     for (const it of doc.items) {
       it.g = gid;
-      it.type = doc.type;
+      it.type = it.type || doc.type;          // topical.json mixes types
+      if (it.tp) topicalTags.set(it.id, it.tp);
+      if (gid === TOPICAL && items.has(it.id)) continue; // the full piece from its own genre wins
       items.set(it.id, it);
     }
     loaded.set(gid, doc.items);
@@ -142,8 +144,8 @@
       const c = await caches.open(DATA_CACHE);
       for (const gid of state.genres) {
         const info = genreInfo.get(gid);
-        if (!info || !info.assets || state.offline[gid] === info.v) continue;
-        const list = (loaded.get(gid) || []).filter(assetURL);
+        if (!info || !info.assets || (state.offline[gid] === info.v && (gid !== TOPICAL || state.topicalSaved === mdOf(new Date())))) continue;
+        const list = needed(gid, loaded.get(gid) || []).filter(assetURL);
         let done = 0;
         const queue = [...list];
         const worker = async () => {
@@ -162,7 +164,7 @@
         await Promise.all([worker(), worker(), worker(), worker()]);
         // Only mark offline if everything really made it into the cache.
         const missing = (await Promise.all(list.map((it) => caches.match(assetURL(it))))).filter((x) => !x).length;
-        if (!missing) markOffline(gid);
+        if (!missing) { markOffline(gid); if (gid === TOPICAL) { state.topicalSaved = mdOf(new Date()); save(); } }
         renderHome();
       }
     } finally {
@@ -189,7 +191,7 @@
   };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const inline = (s) => esc(s).replace(/_([^_\n]{1,200})_/g, "<em>$1</em>");
-  const kindOf = (it) => genreInfo.get(it.g)?.kind || "";
+  const kindOf = (it) => it.k || genreInfo.get(it.g)?.kind || "";
   const fmtMB = (b) => (b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB");
   const pages = (w) => Math.max(1, Math.round(w / 250));
   function readTime(w) {
@@ -316,6 +318,7 @@
     const meta = metaLine(it);
     el.innerHTML =
       '<div class="card-body">' +
+        topicalWhyHTML(it) +
         `<p class="kind"><span>${esc(kindOf(it))}</span>${meta ? `<span class="km">${meta}</span>` : ""}</p>` +
         (it.type === "quote" ? "" : "<h2>" + esc(it.t) + "</h2>") +
         (it.type === "wiki"
@@ -435,12 +438,133 @@
 
   function pickNext() {
     const { author, genre } = scores();
-    const pools = state.genres.map((g) => [g, poolOf(g)]).filter(([, p]) => p.length);
+    const pools = state.genres.map((g) => [g, g === TOPICAL ? topicalPool() : poolOf(g)]).filter(([, p]) => p.length);
     if (!pools.length) return null;
-    const [, pool] = weighted(pools, ([g]) => Math.exp(0.15 * clip(genre.get(g) || 0, 8)));
+    // Today's topical pieces come up twice as often as any one genre.
+    const [g, pool] = weighted(pools, ([g]) => (g === TOPICAL ? 2 : 1) * Math.exp(0.15 * clip(genre.get(g) || 0, 8)));
+    // Within Topical: born-today and anniversaries first, then the hour, then the season.
+    if (g === TOPICAL) return weighted(pool, ([it, w]) => w * w * Math.exp(0.5 * clip(author.get(it.a) || 0, 3)))[0];
     if (Math.random() < 0.25) return pool[(Math.random() * pool.length) | 0];
     const sample = Array.from({ length: 40 }, () => pool[(Math.random() * pool.length) | 0]);
     return weighted(sample, (it) => Math.exp(clip(author.get(it.a) || 0, 3)));
+  }
+
+  // =====================================================================
+  // Topical readings: what fits today, this hour and this season.
+  // data/topical.json tags each piece with WHEN it fits (scripts/build_topical.py);
+  // the phone matches the tags against the date and clock, so it changes every
+  // day and every hour while offline.
+  // =====================================================================
+  const TOPICAL = "topical";
+  const topicalTags = new Map();   // item id -> tags
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const mdOf = (d) => `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  // Seasons flip south of the equator; the time zone is a good enough guess at which side you're on.
+  const southern = (() => {
+    try {
+      return /^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji|Tongatapu|Apia|Noumea|Efate|Port_Moresby|Tahiti|Rarotonga)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima|Punta_Arenas)|Africa\/(Johannesburg|Maputo|Harare|Windhoek|Gaborone|Lusaka|Maseru|Mbabane|Blantyre|Lubumbashi)|Indian\/(Mauritius|Reunion|Antananarivo))/
+        .test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+    } catch { return false; }
+  })();
+  function seasonOf(d) {
+    const n = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][d.getMonth()];
+    return southern ? { winter: "summer", summer: "winter", spring: "autumn", autumn: "spring" }[n] : n;
+  }
+  function slotOf(d) {
+    const h = d.getHours();
+    return h >= 5 && h < 11 ? "morning" : h >= 11 && h < 13 ? "noon" : h >= 13 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night";
+  }
+  function easterOf(y) { // anonymous Gregorian algorithm
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+  }
+  function holidaysOn(now) {
+    const y = now.getFullYear(), day = new Date(y, now.getMonth(), now.getDate()), out = new Set();
+    const D = (m, d) => new Date(y, m - 1, d);
+    const within = (from, to) => day >= from && day <= to;
+    if (within(D(12, 18), D(12, 26))) out.add("christmas");
+    if (within(D(12, 29), D(12, 31)) || within(D(1, 1), D(1, 2))) out.add("newyear");
+    if (within(D(2, 10), D(2, 14))) out.add("valentine");
+    if (within(D(10, 24), D(10, 31))) out.add("halloween");
+    const thanks = 22 + ((11 - D(11, 1).getDay()) % 7);  // 4th Thursday of November
+    if (within(D(11, thanks - 4), D(11, thanks + 1))) out.add("thanksgiving");
+    const e = easterOf(y);
+    if (within(new Date(y, e.getMonth(), e.getDate() - 7), new Date(y, e.getMonth(), e.getDate() + 1))) out.add("easter");
+    if (within(D(4, 28), D(5, 1))) out.add("mayday");
+    if (within(D(6, 19), D(6, 24))) out.add("midsummer");
+    return out;
+  }
+  const HOLIDAY = { christmas: "For Christmas", newyear: "For the new year", valentine: "For Valentine's Day", halloween: "For Halloween",
+    thanksgiving: "For Thanksgiving", easter: "For Easter", mayday: "For May Day", midsummer: "For midsummer" };
+  const SLOT = { morning: "For this morning", noon: "For midday", afternoon: "For this afternoon", evening: "For this evening", night: "For tonight" };
+  const SEASON = { spring: "For spring", summer: "For summer", autumn: "For autumn", winter: "For winter" };
+  const yearText = (y) => (y < 0 ? `${-y} BC` : String(y));
+
+  // Why a piece fits right now, best reason first: [{ w: weight, text }]. withTime=false skips the hour.
+  function topicalReasons(tp, now = new Date(), withTime = true) {
+    const out = [], md = mdOf(now), Y = now.getFullYear();
+    for (const [m, c, y, who] of tp.d || []) {
+      if (m !== md) continue;
+      const ago = Y - y, round = ago > 0 && ago % 50 === 0;
+      const what = c === "b" ? (who ? `${who} was born on this day` : "Born on this day")
+        : c === "d" ? (who ? `${who} died on this day` : "Died on this day")
+        : c === "e" ? "On this day" : c === "r" ? "Released on this day" : "Published on this day";
+      out.push({ w: round ? 9 : 6, text: `${what} in ${yearText(y)}${round ? `, ${ago} years ago` : ""}` });
+    }
+    for (const [y, c, who] of tp.y || []) {
+      const ago = Y - y;
+      if (ago <= 0 || ago % 50 || (tp.d || []).some(([m, cc, yy]) => m === md && cc === c && yy === y)) continue;
+      const what = { p: "First published", c: "Made", e: "Happened", r: "Released" }[c];
+      out.push({ w: 3, text: what ? `${what} ${ago} years ago, in ${yearText(y)}`
+        : `${who} ${c === "b" ? "was born" : "died"} ${ago} years ago, in ${yearText(y)}` });
+    }
+    if (tp.h) { const hs = holidaysOn(now); for (const h of tp.h) if (hs.has(h)) out.push({ w: 5, text: HOLIDAY[h] }); }
+    if (tp.n && tp.n + 96 === Y) out.push({ w: 3, text: `New to the public domain this year (first published ${tp.n})` });
+    if (withTime && tp.t?.includes(slotOf(now))) out.push({ w: 2, text: SLOT[slotOf(now)] });
+    if (tp.s?.includes(seasonOf(now))) out.push({ w: 1, text: SEASON[seasonOf(now)] });
+    return out.sort((a, b) => b.w - a.w);
+  }
+
+  // Today's unread topical pieces: [[item, weight]]
+  function topicalPool(now = new Date()) {
+    const out = [];
+    for (const t of loaded.get(TOPICAL) || []) {
+      const it = items.get(t.id) || t;
+      if (seen.has(it.id) || state.dislikes[it.id]) continue;
+      const r = topicalReasons(t.tp, now);
+      if (r.length) out.push([it, r[0].w]);
+    }
+    return out;
+  }
+
+  // Topical keeps only the coming week's pictures and texts saved, not all of them.
+  function needed(gid, list) {
+    if (gid !== TOPICAL) return list;
+    const days = Array.from({ length: 8 }, (_, i) => new Date(Date.now() + i * 864e5));
+    // Novels (over ~100 pages) download when opened instead, like a book you pick from search.
+    return list.filter((t) => t.tp && !(t.type === "story" && t.w > 25000) &&
+      (t.tp.t?.length || days.some((d) => topicalReasons(t.tp, d, false).length)));
+  }
+
+  function topicalWhyHTML(it) {
+    const tp = topicalTags.get(it.id);
+    const r = tp && topicalReasons(tp);
+    return r?.length ? `<p class="why">${esc(r[0].text)}</p>` : "";
+  }
+
+  // The bar's line under "Topical readings": today's headline, once the file is loaded.
+  function topicalSummary() {
+    if (!loaded.has(TOPICAL)) return "";
+    const pool = topicalPool();
+    if (!pool.length) return "";
+    let head = "";
+    for (const t of loaded.get(TOPICAL)) {
+      const r = topicalReasons(t.tp)[0];
+      if (r && r.w >= 5 && (!head || r.w > head.w)) head = r;
+    }
+    return `Today: ${pool.length.toLocaleString()} ${pool.length === 1 ? "piece" : "pieces"}${head ? ` · ${head.text}` : ""}`;
   }
 
   // =====================================================================
@@ -534,14 +658,15 @@
     topEl = null;
     undoStack.length = 0;
     const it = items.get(state.current);
-    const ok = it && state.genres.includes(it.g) && !seen.has(it.id) && !state.dislikes[it.id];
+    const ok = it && (state.genres.includes(it.g) || (state.genres.includes(TOPICAL) && topicalTags.has(it.id)))
+      && !seen.has(it.id) && !state.dislikes[it.id];
     if (ok) { topEl = cardEl(it, "deck"); stage.appendChild(topEl); updateProgress(); syncDeckButtons(); }
     else dealNext("from-back");
   }
 
   function updateProgress() {
     let left = 0;
-    for (const g of state.genres) left += poolOf(g).length;
+    for (const g of state.genres) left += g === TOPICAL ? topicalPool().length : poolOf(g).length;
     $("#progress").textContent = left.toLocaleString() + " left";
     $("#btn-undo").disabled = !undoStack.length;
   }
@@ -605,6 +730,20 @@
     return b;
   }
 
+  // Topical readings is one genre, so its bar selects it directly (no second level).
+  function topicalBarEl(sec) {
+    const x = sec.groups[0].genres[0];
+    const on = picked.has(x.id);
+    const b = document.createElement("button");
+    b.className = "topical-bar" + (on ? " on" : "");
+    const saved = state.offline[x.id] === x.v ? ' · <span class="ok">saved</span>' : "";
+    b.innerHTML = `<span class="check">${ICON.check}</span><div class="sx"><div class="sn">${esc(x.label)}</div>` +
+      `<div class="sb">${esc(topicalSummary() || x.blurb)}</div>` +
+      `<div class="sm">${topicalSummary() ? "Born today, anniversaries, the hour, the season" : "A new selection every day"}${saved}</div></div>`;
+    b.onclick = () => { on ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+    return b;
+  }
+
   function journalCount() {
     try { const n = (JSON.parse(localStorage.getItem("driftleaf.journal")) || []).length; return n ? `${n} ${n === 1 ? "entry" : "entries"}` : "Nothing written yet"; }
     catch { return ""; }
@@ -629,7 +768,9 @@
       openSection = null;
       const lists = { read: document.createElement("div"), view: document.createElement("div") };
       lists.read.className = lists.view.className = "sections";
+      let topicalBar = null;
       for (const s of secs) {
+        if (s.menu === "topical") { topicalBar = topicalBarEl(s); continue; }
         const list = lists[s.menu] || lists.read;
         const genres = s.groups.flatMap((g) => g.genres);
         const on = genres.filter((x) => picked.has(x.id)).length;
@@ -648,13 +789,13 @@
       // Listen, Journal and Story prompts live in rest.js; they open as their own screens and
       // Back returns here. They aren't genres, so they don't count toward the download.
       // The menu has three groups: Read (the genre sections above), Listen and Write.
-      const group = (title, grid) => {
+      const group = (title, ...nodes) => {
         const h = document.createElement("h3");
         h.className = "menu-group";
         h.textContent = title;
-        root.append(h, grid);
+        root.append(h, ...nodes.filter(Boolean));
       };
-      group("Read", lists.read);
+      group("Read", topicalBar, lists.read);
       if (lists.view.children.length) group("View", lists.view);
       const tiles = (entries) => {
         const grid = document.createElement("div");
@@ -1274,7 +1415,7 @@
     if (!e) return [];
     try {
       const doc = await (await e.c.match(e.req)).json();
-      return doc.items.map((it) => ({ ...it, type: doc.type, g: gid }));
+      return doc.items.map((it) => ({ ...it, type: it.type || doc.type, g: gid }));
     } catch { return []; }
   }
 
@@ -1285,7 +1426,7 @@
       if (!paths.has(`data/${gid}.json`)) continue;
       let pct = 100;
       if (info.assets) {
-        const urls = (await genreItems(gid, entries)).map(assetURL).filter(Boolean);
+        const urls = needed(gid, await genreItems(gid, entries)).map(assetURL).filter(Boolean);
         pct = urls.length ? Math.floor((100 * urls.filter((u) => paths.has(u)).length) / urls.length) : 100;
       }
       let hd = 0;
@@ -1366,6 +1507,7 @@
     save();
 
     for (const it of loaded.get(gid) || []) { items.delete(it.id); hay.delete(it.id); }
+    if (gid === TOPICAL) topicalTags.clear();
     loaded.delete(gid);
     loading.delete(gid);
     for (const list of loaded.values()) for (const it of list) items.set(it.id, it);  // ids shared with other genres

@@ -1,6 +1,11 @@
 {
  "sections": [
   {
+   "name": "Topical",
+   "blurb": "Born today, anniversaries, the hour and the season",
+   "menu": "topical"
+  },
+  {
    "name": "Poetry",
    "blurb": "Short poems, sonnets, lyric and narrative verse",
    "menu": "read"
@@ -42,6 +47,24 @@
   }
  ],
  "groups": [
+  {
+   "label": "Topical",
+   "genres": [
+    {
+     "id": "topical",
+     "label": "Topical readings",
+     "kind": "Topical",
+     "blurb": "Born today, anniversaries, the hour and the season",
+     "type": "mixed",
+     "assets": true,
+     "hdBytes": 56173554,
+     "hdCount": 343,
+     "count": 3545,
+     "bytes": 9167126,
+     "v": "ff70971545"
+    }
+   ]
+  },
   {
    "label": "Poetry",
    "genres": [

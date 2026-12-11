@@ -309,6 +309,32 @@ body:not(.on-feed) #progress { display: none; }
 /* Odd number of tiles: the first spans the row (Read: Poetry, the heart of the app; Listen: its one tile) */
 .sections > .section:first-child:nth-last-child(odd) { grid-column: span 2; }
 .sections > .section:first-child:nth-last-child(odd) .sn { font-size: 21px; }
+.topical-bar {
+  position: relative; display: flex; width: 100%; text-align: left; margin: 6px 0 10px;
+  padding: 16px 44px 16px 16px; border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, #d9a441 16%, var(--card)), color-mix(in srgb, var(--accent) 10%, var(--card)));
+  border: 1.5px solid color-mix(in srgb, #d9a441 40%, var(--line));
+  transition: transform .12s;
+}
+.topical-bar:active { transform: scale(.98); }
+.topical-bar .sx { flex: 1; min-width: 0; }
+.topical-bar .sn { font-family: var(--serif); font-weight: 600; font-size: 21px; }
+.topical-bar .sb { font-size: 13.5px; margin-top: 4px; line-height: 1.35; }
+.topical-bar .sm { color: var(--muted); font-size: 11px; margin-top: 7px; }
+.topical-bar .check {
+  position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid var(--line); display: grid; place-items: center; background: var(--card);
+}
+.topical-bar .check svg { width: 14px; height: 14px; stroke-width: 3; opacity: 0; color: var(--card); }
+.topical-bar.on { border-color: var(--accent); }
+.topical-bar.on .check { background: var(--accent); border-color: var(--accent); }
+.topical-bar.on .check svg { opacity: 1; }
+/* On a card: why it's in today's Topical readings */
+.card .why {
+  display: inline-block; margin: 0 0 10px; padding: 4px 10px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; line-height: 1.3;
+  color: color-mix(in srgb, #b07a1c 70%, var(--ink)); background: color-mix(in srgb, #d9a441 18%, var(--card));
+}
 .section.extra { background: color-mix(in srgb, #6f7fc4 9%, var(--card)); border-color: color-mix(in srgb, #6f7fc4 28%, var(--line)); }
 .section .chev svg { width: 18px; height: 18px; }
 .section-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }

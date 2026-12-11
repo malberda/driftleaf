@@ -1,0 +1,68 @@
+# Keeps Topical readings current. The phone already works out "born today", the hour
+# and the season by itself; this job only refreshes what can't be known in advance:
+#   - New this year: Project Gutenberg adds the year's new public-domain books all year,
+#     so every month it looks for more (scripts/fetch_newpd.py).
+#   - Milestones: data/topical.json carries anniversaries for this year and next, so
+#     each January rolls that window forward.
+#   - Dates for anything added to the other genres since the last run.
+# It opens a pull request to review rather than changing the live site directly.
+# Needs: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: Refresh topical readings
+
+on:
+  schedule:
+    - cron: "0 6 2 * *"   # 06:00 UTC on the 2nd of every month (2 January rolls the year)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Gutenberg headers and texts already checked on earlier runs
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: gutenberg-${{ github.run_id }}
+          restore-keys: gutenberg-
+
+      - name: New to the public domain this year
+        run: python scripts/fetch_newpd.py
+
+      - name: Dates for anything new (Wikidata)
+        run: python scripts/topical_meta.py
+
+      - name: Build topical readings and the menu
+        run: |
+          python scripts/build_topical.py
+          python scripts/build_index.py
+
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: topical-refresh
+          delete-branch: true
+          title: "Refresh topical readings (${{ github.event_name == 'schedule' && 'monthly' || 'manual' }})"
+          commit-message: "Refresh topical readings"
+          body: |
+            Automatic refresh of Topical readings:
+            - **New this year**: works Project Gutenberg added since 1 January that were first published 95 years ago
+            - **Milestones**: anniversaries for this year and next
+            - Dates for anything added to other genres
+
+            Check `data/topical-new.json` for the new titles before merging.
+          add-paths: |
+            data/topical.json
+            data/topical-new.json
+            data/genres.json
+            data/texts/*.txt
+            scripts/topical_meta.json

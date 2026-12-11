@@ -11,6 +11,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 # Top-level sections of the genre picker. A group label "Life · Fauna" belongs to
 # section "Life" with sub-heading "Fauna".
 SECTIONS = {
+    "Topical": "Born today, anniversaries, the hour and the season",
     "Poetry": "Short poems, sonnets, lyric and narrative verse",
     "Stories": "Short stories, novellas and classic novels",
     "Ideas": "Quotes, maxims and philosophy",
@@ -22,9 +23,12 @@ SECTIONS = {
 }
 
 # Which menu group a section sits in (default "read").
-MENU = {"Art": "view"}
+MENU = {"Art": "view", "Topical": "topical"}  # "topical": the full-width bar at the top of Read
 
 GROUPS = [
+    ("Topical", [
+        ("topical", "Topical readings", "Topical", "Born today, anniversaries, the hour and the season"),
+    ]),
     ("Poetry", [
         ("poetry-short", "Short poems", "Short poem", "16 lines or fewer"),
         ("poetry-sonnets", "Sonnets", "Sonnet", "Fourteen lines of feeling"),
@@ -100,10 +104,18 @@ def main():
             raw = f.read_bytes()
             doc = json.loads(raw)
             size = len(raw)
-            assets = doc["type"] == "story" or any("img" in it for it in doc["items"])
-            if doc["type"] == "story":
-                size += sum((DATA / "texts" / f"{it['id']}.txt").stat().st_size for it in doc["items"])
-            size += sum((DATA / it["img"]).stat().st_size for it in doc["items"] if "img" in it)
+            typ = lambda it: it.get("type") or doc["type"]  # topical.json mixes types per item
+            assets = any(typ(it) == "story" or "img" in it for it in doc["items"])
+            if doc["type"] == "mixed":
+                # Topical saves only the coming week's texts and pictures (plus this year's new
+                # stories), so count those rather than every one it could ever need.
+                size += sum((DATA / "texts" / f"{it['id']}.txt").stat().st_size
+                            for it in doc["items"] if typ(it) == "story" and it.get("tp", {}).get("n") and it["w"] <= 25000)
+                size += 2_000_000  # about a week of pictures and short-story texts
+            else:
+                if doc["type"] == "story":
+                    size += sum((DATA / "texts" / f"{it['id']}.txt").stat().st_size for it in doc["items"])
+                size += sum((DATA / it["img"]).stat().st_size for it in doc["items"] if "img" in it)
             hd = [it.get("hb", 0) for it in doc["items"] if it.get("hd")]
             out.append({"id": gid, "label": name, "kind": kind, "blurb": blurb, "type": doc["type"],
                         "assets": assets, **({"hdBytes": sum(hd), "hdCount": len(hd)} if hd else {}),

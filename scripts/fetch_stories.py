@@ -281,6 +281,9 @@ def main():
 
     # Remove texts no longer referenced by any shelf
     used = {f"{it['id']}.txt" for items in shelves.values() for it in items}
+    new = DATA / "topical-new.json"  # "New this year" stories (fetch_newpd.py) share the folder
+    if new.exists():
+        used |= {f"{it['id']}.txt" for it in json.loads(new.read_text(encoding="utf-8"))["items"]}
     for f in TEXTS.glob("*.txt"):
         if f.name not in used:
             f.unlink()
