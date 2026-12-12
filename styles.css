@@ -310,8 +310,8 @@ body:not(.on-feed) #progress { display: none; }
 .sections > .section:first-child:nth-last-child(odd) { grid-column: span 2; }
 .sections > .section:first-child:nth-last-child(odd) .sn { font-size: 21px; }
 .topical-bar {
-  position: relative; display: flex; width: 100%; text-align: left; margin: 6px 0 10px;
-  padding: 16px 44px 16px 16px; border-radius: 16px;
+  position: relative; display: flex; width: 100%; text-align: left;
+  padding: 16px 44px 16px 16px; border-radius: 16px; margin: 10px 0 0;
   background: linear-gradient(135deg, color-mix(in srgb, #d9a441 16%, var(--card)), color-mix(in srgb, var(--accent) 10%, var(--card)));
   border: 1.5px solid color-mix(in srgb, #d9a441 40%, var(--line));
   transition: transform .12s;
@@ -335,6 +335,7 @@ body:not(.on-feed) #progress { display: none; }
   font-size: 12.5px; font-weight: 600; line-height: 1.3;
   color: color-mix(in srgb, #b07a1c 70%, var(--ink)); background: color-mix(in srgb, #d9a441 18%, var(--card));
 }
+.switch-note { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
 .section.extra { background: color-mix(in srgb, #6f7fc4 9%, var(--card)); border-color: color-mix(in srgb, #6f7fc4 28%, var(--line)); }
 .section .chev svg { width: 18px; height: 18px; }
 .section-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }

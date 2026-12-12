@@ -137,7 +137,8 @@
   let prefetching = false;
   async function prefetchTexts() {
     if (prefetching || !hasCache) return;
-    for (const gid of state.genres) if (state.hd?.[gid] && state.hdDone?.[gid] !== genreInfo.get(gid)?.v) saveHD(gid);
+    // High-resolution art resumes on its own, whatever you're reading.
+    for (const gid of Object.keys(state.hd || {})) if (state.hd[gid] && genreInfo.has(gid) && state.hdDone?.[gid] !== genreInfo.get(gid).v) saveHD(gid);
     prefetching = true;
     const status = $("#dl-status");
     try {
@@ -700,6 +701,21 @@
   const sectionOf = (group) => group.label.split(" · ")[0];
   const subOf = (group) => group.label.split(" · ").slice(1).join(" · ");
 
+  // One section at a time: picking a genre drops whatever was picked in other sections,
+  // so the deck is all Poetry, or all Ideas, or all Art.
+  function sectionOfGenre(gid) {
+    for (const g of menu.groups) if (g.genres.some((x) => x.id === gid)) return sectionOf(g);
+    return null;
+  }
+  function keepOnlySection(name) {
+    for (const id of [...picked]) if (sectionOfGenre(id) !== name) picked.delete(id);
+  }
+  // The section the current picks belong to (null if none, or a mix left from before this rule).
+  function pickedSection() {
+    const names = new Set([...picked].map(sectionOfGenre));
+    return names.size === 1 ? [...names][0] : null;
+  }
+
   function sections() {
     const out = new Map();
     for (const s of menu.sections || []) out.set(s.name, { name: s.name, blurb: s.blurb, menu: s.menu || "read", groups: [] });
@@ -718,7 +734,11 @@
     t.innerHTML = `<span class="check">${ICON.check}</span><div class="tl">${esc(x.label)}</div>` +
       `<div class="tb">${esc(x.blurb)}</div>` +
       `<div class="tm">${x.count.toLocaleString()} · ${fmtMB(x.bytes)}${saved ? ' · <span class="ok">saved</span>' : ""}</div>`;
-    t.onclick = () => { picked.has(x.id) ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+    t.onclick = () => {
+      if (picked.has(x.id)) picked.delete(x.id);
+      else { keepOnlySection(sectionOfGenre(x.id)); picked.add(x.id); }
+      renderHome();
+    };
     return t;
   }
 
@@ -726,7 +746,11 @@
     const b = document.createElement("button");
     const allOn = genres.every((x) => picked.has(x.id));
     b.textContent = allOn ? "Clear" : "All";
-    b.onclick = () => { for (const x of genres) allOn ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+    b.onclick = () => {
+      if (!allOn) keepOnlySection(sectionOfGenre(genres[0].id));
+      for (const x of genres) allOn ? picked.delete(x.id) : picked.add(x.id);
+      renderHome();
+    };
     return b;
   }
 
@@ -740,7 +764,11 @@
     b.innerHTML = `<span class="check">${ICON.check}</span><div class="sx"><div class="sn">${esc(x.label)}</div>` +
       `<div class="sb">${esc(topicalSummary() || x.blurb)}</div>` +
       `<div class="sm">${topicalSummary() ? "Born today, anniversaries, the hour, the season" : "A new selection every day"}${saved}</div></div>`;
-    b.onclick = () => { on ? picked.delete(x.id) : picked.add(x.id); renderHome(); };
+    b.onclick = () => {
+      if (on) picked.delete(x.id);
+      else { keepOnlySection(sectionOfGenre(x.id)); picked.add(x.id); }
+      renderHome();
+    };
     return b;
   }
 
@@ -795,7 +823,7 @@
         h.textContent = title;
         root.append(h, ...nodes.filter(Boolean));
       };
-      group("Read", topicalBar, lists.read);
+      group("Read", lists.read, topicalBar);
       if (lists.view.children.length) group("View", lists.view);
       const tiles = (entries) => {
         const grid = document.createElement("div");
@@ -825,6 +853,13 @@
       head.querySelector(".back").onclick = () => openHomeSection(null);
       if (sec.groups.length === 1) head.appendChild(allToggle(sec.groups[0].genres));
       root.appendChild(head);
+      const other = [...picked].map(sectionOfGenre).find((n) => n && n !== sec.name);
+      if (other) {
+        const note = document.createElement("p");
+        note.className = "switch-note";
+        note.textContent = `${other} is selected. Picking here switches to ${sec.name}.`;
+        root.appendChild(note);
+      }
       for (const group of sec.groups) {
         const g = document.createElement("div");
         g.className = "group";
@@ -848,12 +883,15 @@
       n += x.count;
       if (state.offline[id] !== x.v) bytes += x.bytes;
     }
+    const psec = pickedSection();
     $("#home-summary").textContent = picked.size
-      ? `${n.toLocaleString()} pieces` + (bytes ? ` · ${fmtMB(bytes)} to download` : " · all saved offline")
+      ? (psec ? `${psec === "Topical" ? "Topical readings" : psec} · ` : "") + `${n.toLocaleString()} pieces` + (bytes ? ` · ${fmtMB(bytes)} to download` : " · all saved offline")
       : "Nothing selected · your likes and history are still here";
     $("#btn-start").disabled = false;
+    const same = picked.size === state.genres.length && state.genres.every((g) => picked.has(g));
+    const verb = psec === "Art" ? "viewing" : "reading";
     $("#btn-start").textContent = !picked.size ? "Go to your library"
-      : state.genres.length ? "Continue reading" : "Start reading";
+      : same ? `Continue ${verb}` : `Start ${verb}`;
   }
 
   $("#btn-start").onclick = async () => {
@@ -1228,8 +1266,6 @@
   $("#btn-downloads").onclick = () => show("downloads");
   $("#btn-library").onclick = () => show("library");
   $("#downloads-back").onclick = () => show("home");
-  // Select / clear every genre in every section (the summary below shows what that costs to download)
-  $("#btn-pick-all").onclick = () => { for (const id of genreInfo.keys()) picked.add(id); renderHome(); };
   $("#btn-pick-none").onclick = () => { picked.clear(); renderHome(); };
   $("#about-back").onclick = () => show("home");
 
@@ -1254,9 +1290,12 @@
       let done = 0;
       const worker = async () => {
         while (queue.length && state.hd[gid]) {
-          const it = queue.shift(), url = hdURL(it);
-          if (!(await caches.match(url))) {
-            try { const r = await fetch(url); if (r.ok) await c.put(url, r); } catch {}
+          const it = queue.shift();
+          // The card picture too, so the genre works offline without being picked for reading.
+          for (const url of [hdURL(it), new URL(`data/${it.img}`, location.href).href]) {
+            if (!(await caches.match(url))) {
+              try { const r = await fetch(url); if (r.ok) await c.put(url, r); } catch {}
+            }
           }
           hdRunning.set(gid, ++done / list.length);
           renderHDPanel();
@@ -1304,8 +1343,6 @@
           return;
         }
         state.hd[gid] = true;
-        if (!picked.has(gid)) picked.add(gid);         // HD needs the genre itself
-        if (!state.genres.includes(gid)) { state.genres = [...state.genres, gid]; }
         save();
         renderHome();
         saveHD(gid);
