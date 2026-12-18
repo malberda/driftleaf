@@ -51,6 +51,7 @@
     s.where = s.where || {};
     s.pos = s.pos || {};
     s.offline = s.offline || {};
+    s.toSend = s.toSend || {};   // { id: timestamp } saved to share later (Library > To send)
     s.font = s.font || 18;
     if (s.paged == null) s.paged = true; // stories open as turnable pages
     return s;
@@ -189,6 +190,7 @@
     check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     chevron: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5v9h14v-9h-1"/></svg>',
   };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const inline = (s) => esc(s).replace(/_([^_\n]{1,200})_/g, "<em>$1</em>");
@@ -331,7 +333,8 @@
         seeAlsoHTML(it) +
       "</div>" +
       (mode === "deck"
-        ? '<div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div>'
+        ? `<button class="card-share" aria-label="Share">${ICON.share}</button>` +
+          '<div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div>'
         : reactionButtonsHTML());
 
     const al = el.querySelector(".author-link");
@@ -340,6 +343,8 @@
     if (kr) kr.onclick = () => openReader(it, "more");
     const zm = el.querySelector("[data-zoom]");
     if (zm) zm.onclick = (e) => { e.stopPropagation(); openZoom(it); };
+    const cs = el.querySelector(".card-share");
+    if (cs) cs.onclick = (e) => { e.stopPropagation(); openShare(it); };
     const rb = el.querySelector(".read-book");
     if (rb) rb.onclick = () => { const b = items.get(rb.dataset.id); if (b) openReader(b, "link"); };
     wireSeeAlso(el);
@@ -378,6 +383,7 @@
 
   function reactionButtonsHTML() {
     return '<div class="actions">' +
+      '<button class="act share">' + ICON.share + "<span>Share</span></button>" +
       '<button class="act dislike">' + ICON.x + "<span>Dislike</span></button>" +
       '<button class="act like">' + ICON.heart + "<span>Like</span></button>" +
       "</div>";
@@ -393,6 +399,7 @@
     };
     sync();
     likeBtn.onclick = () => { setReaction(it, state.likes[it.id] ? null : "like"); sync(); };
+    root.querySelector(".act.share").onclick = () => openShare(it);
     disBtn.onclick = () => { setReaction(it, state.dislikes[it.id] ? null : "dislike"); sync(); };
   }
 
@@ -994,11 +1001,12 @@
     list.innerHTML = "";
     let ids;
     if (seg === "history") ids = [...seen].reverse();
+    else if (seg === "tosend") ids = Object.entries(state.toSend).sort((a, b) => a[1] - b[1]).map(([id]) => id);
     else if (seg === "reading") ids = Object.entries(state.pos).filter(([, p]) => p.pct < 98).sort((a, b) => b[1].at - a[1].at).map(([id]) => id);
     else ids = Object.entries(seg === "liked" ? state.likes : state.dislikes).sort((a, b) => b[1] - a[1]).map(([id]) => id);
     const list2 = ids.map((id) => items.get(id)).filter(Boolean);
 
-    const noun = { liked: "liked", disliked: "disliked", history: "read", reading: "in progress" }[seg];
+    const noun = { liked: "liked", disliked: "disliked", history: "read", reading: "in progress", tosend: "to send" }[seg];
     meta.textContent = list2.length ? list2.length.toLocaleString() + " " + noun : "";
     if (!list2.length) {
       list.innerHTML = '<p class="empty">' + {
@@ -1006,16 +1014,143 @@
         disliked: "Nothing disliked yet.",
         history: "Everything you've read will show up here.",
         reading: "Stories you've started will show up here.",
+        tosend: "Tap Share on anything, then <b>Save to send later</b>.<br>It waits here until you send it.",
       }[seg] + "</p>";
       return;
     }
     const frag = document.createDocumentFragment();
+    if (seg === "tosend") frag.appendChild(sendBarEl(list2));
     for (const it of list2) frag.appendChild(rowEl(it, it.type === "quote" ? "" : firstLine(it)));
     list.appendChild(frag);
   }
   document.querySelectorAll(".seg").forEach((b) =>
     b.addEventListener("click", () => { seg = b.dataset.seg; renderLibrary(); scroller.scrollTop = 0; })
   );
+
+  // =====================================================================
+  // Sharing. A link opens this exact piece in Driftleaf (index.html#read=genre/id),
+  // for anyone, with or without the app. Send it now through the phone's share
+  // sheet, copy it, or save it to Library > To send and send them together later.
+  // =====================================================================
+  const shareGenre = (it) => (genreInfo.has(it.og) ? it.og : it.g);
+  const shareURL = (it) =>
+    new URL(`#read=${encodeURIComponent(shareGenre(it))}/${encodeURIComponent(it.id)}`, new URL(".", location.href)).href;
+  function shareText(it) {
+    if (it.type === "quote") {
+      const q = it.x.replace(/^\[[^\]]*\]\s*/, "");
+      return `“${q.length > 220 ? q.slice(0, 217).trimEnd() + "…" : q}” — ${it.a}`;
+    }
+    if (it.type === "wiki") return it.d ? `${it.t}: ${it.d}` : it.t;
+    return it.a ? `${it.t}, by ${it.a}` : it.t;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    let t = $("#toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const ta = document.createElement("textarea");  // older iOS
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+    return ok;
+  }
+  // The phone's share sheet when there is one, otherwise the clipboard.
+  async function sendOut(data, copyAs) {
+    if (navigator.share) {
+      try { await navigator.share(data); return "sent"; }
+      catch (e) { if (e.name === "AbortError") return "cancelled"; }
+    }
+    return (await copyText(copyAs)) ? "copied" : "failed";
+  }
+
+  function openShare(it) {
+    let sheet = $("#share-sheet");
+    if (!sheet) {
+      sheet = document.createElement("div");
+      sheet.id = "share-sheet";
+      sheet.className = "sheet";
+      sheet.innerHTML = '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Share">' +
+        '<p class="sheet-title"></p><p class="sheet-sub"></p>' +
+        '<button data-s="send"></button><button data-s="copy">Copy link</button><button data-s="later"></button>' +
+        '<button data-s="cancel" class="cancel">Cancel</button></div>';
+      document.body.appendChild(sheet);
+    }
+    const close = () => { sheet.classList.remove("open"); setTimeout(() => { sheet.hidden = true; }, 200); };
+    const url = shareURL(it), text = shareText(it);
+    sheet.querySelector(".sheet-title").textContent = it.type === "quote" ? `Quote by ${it.a}` : it.t;
+    sheet.querySelector(".sheet-sub").textContent = kindOf(it);
+    const later = !!state.toSend[it.id];
+    const b = (k) => sheet.querySelector(`[data-s="${k}"]`);
+    b("send").textContent = navigator.share ? "Send…" : "Copy to send";
+    b("later").textContent = later ? "Saved to send later ✓ · Remove" : "Save to send later";
+    b("later").classList.toggle("on", later);
+    b("send").onclick = async () => {
+      close();
+      const r = await sendOut({ title: it.t, text, url }, `${text}\n${url}`);
+      if (r === "copied") toast("Copied. Paste it into a message");
+      if (r === "failed") toast("Couldn't share from this browser");
+    };
+    b("copy").onclick = async () => { close(); toast((await copyText(url)) ? "Link copied" : "Couldn't copy the link"); };
+    b("later").onclick = () => {
+      if (later) delete state.toSend[it.id];
+      else { state.toSend[it.id] = Date.now(); state.where[it.id] = it.g; }
+      save();
+      close();
+      toast(later ? "Removed from To send" : "Saved · Library › To send");
+      if (current === "library") renderLibrary();
+    };
+    b("cancel").onclick = close;
+    sheet.onclick = (e) => { if (e.target === sheet) close(); };
+    sheet.hidden = false;
+    requestAnimationFrame(() => sheet.classList.add("open"));
+  }
+
+  // Library > To send: send everything in one message, or clear the list.
+  function sendBarEl(list) {
+    const bar = document.createElement("div");
+    bar.className = "send-bar";
+    bar.innerHTML = `<button class="btn" data-a="send">${ICON.share} Send all ${list.length}</button><button class="back" data-a="clear">Clear list</button>`;
+    bar.querySelector('[data-a="send"]').onclick = async () => {
+      const text = list.map((it) => `${shareText(it)}\n${shareURL(it)}`).join("\n\n");
+      const r = await sendOut({ title: "From Driftleaf", text }, text);
+      if (r === "sent" && confirm("Sent. Clear the To send list?")) { state.toSend = {}; save(); renderLibrary(); }
+      if (r === "copied") toast("Copied all the links. Paste them into a message");
+      if (r === "failed") toast("Couldn't share from this browser");
+    };
+    bar.querySelector('[data-a="clear"]').onclick = () => {
+      if (!confirm(`Remove all ${list.length} from To send?`)) return;
+      state.toSend = {}; save(); renderLibrary();
+    };
+    return bar;
+  }
+
+  // Opening a shared link: load that genre (if needed) and open the piece.
+  async function openSharedLink() {
+    const m = location.hash.match(/^#read=([^/]+)\/(.+)$/);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    const gid = decodeURIComponent(m[1]), id = decodeURIComponent(m[2]);
+    if (!genreInfo.has(gid)) { toast("That link is from a newer or older Driftleaf"); return; }
+    try { await loadGenre(gid); } catch { toast("Couldn't open the link. Try again online"); return; }
+    const it = items.get(id);
+    if (!it) { toast("Couldn't find that piece"); return; }
+    if (!hay.has(it.id)) indexForSearch(it);
+    await openReader(it);
+    const note = document.createElement("p");
+    note.className = "shared-note";
+    note.textContent = "Shared with you from Driftleaf";
+    $("#reader").prepend(note);
+  }
+  addEventListener("hashchange", () => { if (menu) openSharedLink(); });
 
   // =====================================================================
   // Reader
@@ -1642,6 +1777,7 @@
       return;
     }
     renderHome();
+    await openSharedLink();
     // Load everything you've chosen or touched before (in the background), so
     // Continue is instant and Library / search can find old favourites.
     const want = new Set([...state.genres, ...Object.values(state.where)]);

@@ -155,6 +155,42 @@ main {
 .act.like.on { color: var(--accent); background: var(--accent-soft); }
 .act.like.on svg { fill: currentColor; }
 .act.dislike.on { color: var(--nope); background: var(--nope-soft); }
+.act.share { margin-right: auto; }
+
+/* ---------- sharing ---------- */
+.card-share {
+  position: absolute; top: 14px; right: 14px; z-index: 2; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--muted); background: var(--card);
+}
+.card-share svg { width: 20px; height: 20px; }
+.card-share:active { transform: scale(.9); }
+.card .kind { padding-right: 34px; }
+.sheet {
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(20, 14, 6, 0); transition: background .2s;
+}
+.sheet.open { background: rgba(20, 14, 6, .35); }
+.sheet-panel {
+  width: 100%; max-width: 520px; padding: 18px 16px calc(env(safe-area-inset-bottom) + 14px);
+  background: var(--card); border-radius: 20px 20px 0 0; box-shadow: var(--shadow);
+  transform: translateY(100%); transition: transform .2s;
+}
+.sheet.open .sheet-panel { transform: none; }
+.sheet-title { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 0 4px; }
+.sheet-sub { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin: 4px 4px 12px; }
+.sheet-panel button {
+  display: block; width: 100%; text-align: left; padding: 14px 14px; margin-top: 6px; border-radius: 12px;
+  font-size: 16px; background: var(--bg);
+}
+.sheet-panel button.on { color: var(--accent); }
+.sheet-panel button.cancel { text-align: center; background: none; color: var(--muted); margin-top: 10px; }
+.send-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 10px; }
+.send-bar .btn { display: inline-flex; align-items: center; gap: 8px; }
+.send-bar .btn svg { width: 18px; height: 18px; }
+.send-bar .back { padding: 0; }
+.shared-note {
+  text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 12px;
+}
 
 /* ---------- end of deck ---------- */
 .deck-done {
@@ -217,6 +253,9 @@ main {
 }
 .tab svg { width: 24px; height: 24px; stroke-width: 1.7; }
 .tab.active { color: var(--accent); }
+
+/* `hidden` always hides, even on elements whose class sets display (the share sheet is display:flex) */
+[hidden] { display: none !important; }
 
 /* ---------- toast ---------- */
 .toast {
@@ -772,3 +811,4 @@ body.on-about .tabbar, body.on-about #progress, body.on-about #btn-undo { displa
 .about dt { font-family: var(--serif); font-weight: 600; font-size: 17px; margin-top: 16px; }
 .about dd { margin: 4px 0 0; color: var(--ink, inherit); font-size: 15px; }
 .about a { color: var(--accent); }
+.card .why { margin-right: 34px; }
